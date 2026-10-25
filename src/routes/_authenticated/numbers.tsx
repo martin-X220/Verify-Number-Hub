@@ -1,0 +1,97 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Copy, CheckCircle2, RotateCcw, Loader2, Inbox } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { PageTitle } from "@/components/AppShell";
+import { errMsg, flag, naira } from "@/lib/format";
+
+export const Route = createFileRoute("/_authenticated/numbers")({
+  head: () => ({ meta: [{ title: "My Numbers — VerifyNumber Hub" }, { name: "description", content: "Your active numbers and OTP inbox." }] }),
+  component: NumbersPage,
+});
+
+function NumbersPage() {
+  const qc = useQueryClient();
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 15000); return () => clearInterval(t); }, []);
+
+  const orders = useQuery({
+    queryKey: ["orders", "active"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("orders").select("*").eq("status", "active").order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  useEffect(() => {
+    const ch = supabase
+      .channel(`orders-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, (p) => {
+        const row = p.new as { otp_code?: string | null };
+        if (p.eventType === "UPDATE" && row?.otp_code) toast.success(`OTP received: ${row.otp_code}`);
+        qc.invalidateQueries({ queryKey: ["orders"] });
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [qc]);
+
+  const act = useMutation({
+    mutationFn: async ({ id, kind }: { id: string; kind: "cancel" | "complete" }) => {
+      const { error } = kind === "cancel" ? await supabase.rpc("cancel_order", { _order_id: id }) : await supabase.rpc("complete_order", { _order_id: id });
+      if (error) throw error;
+      return kind;
+    },
+    onSuccess: (k) => { toast.success(k === "cancel" ? "Refunded to your wallet" : "Marked completed"); qc.invalidateQueries(); },
+    onError: (e) => toast.error(errMsg(e)),
+  });
+
+  return (
+    <div>
+      <PageTitle title="My numbers" sub="Codes appear here automatically — no refresh needed." />
+      {orders.isLoading ? (
+        <div className="h-48 animate-pulse rounded-2xl bg-muted" />
+      ) : !orders.data?.length ? (
+        <div className="rounded-2xl border border-dashed border-border p-10 text-center">
+          <p className="text-muted-foreground">No active numbers.</p>
+          <Button asChild variant="hero" className="mt-4"><Link to="/store">Buy a number</Link></Button>
+        </div>
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {orders.data.map((o) => {
+            const mins = (now - new Date(o.created_at).getTime()) / 60000;
+            const canCancel = !o.otp_code && mins >= 10;
+            const busy = act.isPending && act.variables?.id === o.id;
+            return (
+              <div key={o.id} className="rounded-2xl border border-border bg-card p-5">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-semibold">{flag(o.country_code)} {o.platform}</span>
+                  <span className="text-xs text-muted-foreground">{naira(o.amount_paid)}</span>
+                </div>
+                <p className="mt-3 font-mono text-2xl font-semibold">{o.phone_number}</p>
+                <div className="mt-4 rounded-xl border border-border bg-background p-4">
+                  <p className="flex items-center gap-2 text-xs uppercase tracking-wide text-muted-foreground"><Inbox className="h-3.5 w-3.5" /> OTP inbox</p>
+                  {o.otp_code ? (
+                    <p className="mt-2 font-mono text-3xl font-bold tracking-widest text-success">{o.otp_code}</p>
+                  ) : (
+                    <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Waiting for SMS… ({Math.floor(mins)} min)</p>
+                  )}
+                </div>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Button size="sm" variant="secondary" onClick={() => { navigator.clipboard.writeText(o.phone_number); toast.success("Number copied"); }}><Copy /> Copy number</Button>
+                  <Button size="sm" variant="success" disabled={busy} onClick={() => act.mutate({ id: o.id, kind: "complete" })}><CheckCircle2 /> Mark completed</Button>
+                  <Button size="sm" variant="outline" disabled={!canCancel || busy} title={canCancel ? "" : "Available after 10 minutes without OTP"} onClick={() => act.mutate({ id: o.id, kind: "cancel" })}>
+                    <RotateCcw /> Cancel & refund
+                  </Button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

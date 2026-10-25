@@ -1,0 +1,33 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { createHmac, timingSafeEqual } from "crypto";
+
+export const Route = createFileRoute("/api/public/paystack-webhook")({
+  server: {
+    handlers: {
+      POST: async ({ request }) => {
+        const key = process.env["PAYSTACK_SECRET_KEY"];
+        if (!key) return new Response("not configured", { status: 500 });
+        const body = await request.text();
+        const sig = request.headers.get("x-paystack-signature") ?? "";
+        const expected = createHmac("sha512", key).update(body).digest("hex");
+        if (sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
+          return new Response("invalid signature", { status: 401 });
+        }
+        const evt = JSON.parse(body) as { event: string; data?: { reference?: string } };
+        if (evt.event !== "charge.success" || !evt.data?.reference) return new Response("ignored");
+
+        // Re-verify with Paystack before crediting
+        const ref = evt.data.reference;
+        const vr = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(ref)}`, { headers: { Authorization: `Bearer ${key}` } });
+        const v = (await vr.json()) as { data?: { status: string; amount: number; currency: string; metadata?: { user_id?: string } } };
+        const userId = v.data?.metadata?.user_id;
+        if (v.data?.status !== "success" || v.data.currency !== "NGN" || !userId) return new Response("not verified", { status: 400 });
+
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { error } = await supabaseAdmin.rpc("credit_deposit", { _user_id: userId, _amount: v.data.amount / 100, _reference: ref });
+        if (error) { console.error(error); return new Response("error", { status: 500 }); }
+        return new Response("ok");
+      },
+    },
+  },
+});

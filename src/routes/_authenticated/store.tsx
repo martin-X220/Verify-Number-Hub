@@ -1,0 +1,87 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Loader2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { PageTitle } from "@/components/AppShell";
+import { COUNTRIES, PLATFORMS, errMsg, flag, naira } from "@/lib/format";
+
+export const Route = createFileRoute("/_authenticated/store")({
+  head: () => ({ meta: [{ title: "Store — VerifyNumber Hub" }, { name: "description", content: "Browse available virtual numbers." }] }),
+  component: StorePage,
+});
+
+const selectCls = "h-10 rounded-lg border border-input bg-card px-3 text-sm";
+
+function StorePage() {
+  const [platform, setPlatform] = useState("");
+  const [country, setCountry] = useState("");
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+
+  const list = useQuery({
+    queryKey: ["store", platform, country],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("list_available_numbers", { _platform: platform || undefined, _country: country || undefined });
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const buy = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc("buy_number", { _number_id: id });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Number purchased! Waiting for your OTP.");
+      qc.invalidateQueries();
+      navigate({ to: "/numbers" });
+    },
+    onError: (e) => { toast.error(errMsg(e)); qc.invalidateQueries({ queryKey: ["store"] }); },
+  });
+
+  return (
+    <div>
+      <PageTitle title="Number store" sub="Pick a platform and country, then buy instantly." />
+      <div className="mb-5 flex flex-wrap gap-2">
+        <select className={selectCls} value={platform} onChange={(e) => setPlatform(e.target.value)} aria-label="Platform">
+          <option value="">All platforms</option>
+          {PLATFORMS.map((p) => <option key={p}>{p}</option>)}
+        </select>
+        <select className={selectCls} value={country} onChange={(e) => setCountry(e.target.value)} aria-label="Country">
+          <option value="">All countries</option>
+          {Object.entries(COUNTRIES).map(([c, n]) => <option key={c} value={c}>{flag(c)} {n}</option>)}
+        </select>
+      </div>
+      {list.isLoading ? (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{[...Array(6)].map((_, i) => <div key={i} className="h-40 animate-pulse rounded-2xl bg-muted" />)}</div>
+      ) : list.error ? (
+        <p className="text-destructive">{errMsg(list.error)}</p>
+      ) : !list.data?.length ? (
+        <p className="rounded-xl border border-dashed border-border p-10 text-center text-muted-foreground">No numbers available for this filter.</p>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {list.data.map((n) => (
+            <div key={n.id} className="flex flex-col rounded-2xl border border-border bg-card p-5 transition hover:border-primary">
+              <div className="flex items-center justify-between">
+                <span className="text-3xl">{flag(n.country_code)}</span>
+                <span className="rounded-full bg-primary/15 px-2.5 py-1 text-xs font-semibold text-primary">{n.platform}</span>
+              </div>
+              <p className="mt-4 font-mono text-lg">{n.masked_number}</p>
+              <p className="text-xs text-muted-foreground">{COUNTRIES[n.country_code] ?? n.country_code}</p>
+              <div className="mt-4 flex items-center justify-between">
+                <span className="text-xl font-bold text-success">{naira(n.price)}</span>
+                <Button variant="hero" size="sm" disabled={buy.isPending} onClick={() => buy.mutate(n.id)}>
+                  {buy.isPending && buy.variables === n.id && <Loader2 className="animate-spin" />} Buy
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
