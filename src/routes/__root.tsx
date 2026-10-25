@@ -127,9 +127,9 @@ function RootComponent() {
   }, [router, queryClient]);
 
   useEffect(() => {
-    const tawk = import.meta.env.VITE_TAWK_PROPERTY_ID as string | undefined;
+    const tawk = import.meta.env["VITE_TAWK_PROPERTY_ID"] as string | undefined;
     if (!tawk) return;
-    const widget = (import.meta.env.VITE_TAWK_WIDGET_ID as string | undefined) ?? "default";
+    const widget = (import.meta.env["VITE_TAWK_WIDGET_ID"] as string | undefined) ?? "default";
     const s = document.createElement("script");
     s.async = true;
     s.src = `https://embed.tawk.to/${tawk}/${widget}`;

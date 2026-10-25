@@ -1,0 +1,92 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState, type FormEvent } from "react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useAccount } from "@/hooks/use-account";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { PageTitle } from "@/components/AppShell";
+import { errMsg, naira } from "@/lib/format";
+
+export const Route = createFileRoute("/_authenticated/admin")({
+  head: () => ({ meta: [{ title: "Admin — VerifyNumber Hub" }, { name: "description", content: "Admin console." }] }),
+  component: AdminPage,
+});
+
+function AdminPage() {
+  const { data: acct, isLoading } = useAccount();
+  const qc = useQueryClient();
+  const ok = !!acct?.isAdmin;
+  const stats = useQuery({ queryKey: ["admin", "stats"], enabled: ok, queryFn: async () => (await supabase.rpc("admin_stats")).data as Record<string, number> | null });
+  const nums = useQuery({ queryKey: ["admin", "nums"], enabled: ok, queryFn: async () => (await supabase.from("numbers_inventory").select("*").order("created_at", { ascending: false }).limit(200)).data });
+  const wds = useQuery({ queryKey: ["admin", "wds"], enabled: ok, queryFn: async () => (await supabase.from("withdrawals").select("*").order("requested_at", { ascending: false }).limit(100)).data });
+  const orders = useQuery({ queryKey: ["admin", "orders"], enabled: ok, queryFn: async () => (await supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(100)).data });
+  const [n, setN] = useState({ phone: "", cc: "NG", platform: "WhatsApp", price: "" });
+
+  async function run(p: PromiseLike<{ error: unknown }>, msg: string) {
+    const { error } = await p;
+    if (error) toast.error(errMsg(error)); else { toast.success(msg); qc.invalidateQueries({ queryKey: ["admin"] }); }
+  }
+  async function add(e: FormEvent) {
+    e.preventDefault();
+    await run(supabase.from("numbers_inventory").insert({ phone_number: n.phone, country_code: n.cc.toUpperCase(), platform: n.platform, price: Number(n.price) }), "Number added");
+  }
+
+  if (isLoading) return null;
+  if (!ok) return <p className="text-muted-foreground">You don't have access to this page.</p>;
+
+  return (
+    <div className="space-y-8">
+      <PageTitle title="Admin" />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {[["Users", stats.data?.["total_users"]], ["Revenue", naira(stats.data?.["total_revenue"])], ["Available", stats.data?.["available_numbers"]], ["Pending payouts", stats.data?.["pending_withdrawals"]]].map(([l, v]) => (
+          <div key={String(l)} className="rounded-xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">{l}</p><p className="text-xl font-bold">{v ?? "–"}</p></div>
+        ))}
+      </div>
+
+      <section>
+        <h2 className="mb-3 font-semibold">Numbers inventory</h2>
+        <form onSubmit={add} className="mb-3 grid gap-2 sm:grid-cols-5">
+          <Input placeholder="+234..." required value={n.phone} onChange={(e) => setN({ ...n, phone: e.target.value })} />
+          <Input placeholder="CC" required maxLength={2} value={n.cc} onChange={(e) => setN({ ...n, cc: e.target.value })} />
+          <Input placeholder="Platform" required value={n.platform} onChange={(e) => setN({ ...n, platform: e.target.value })} />
+          <Input placeholder="Price" type="number" required value={n.price} onChange={(e) => setN({ ...n, price: e.target.value })} />
+          <Button variant="hero">Add</Button>
+        </form>
+        <div className="overflow-x-auto rounded-xl border border-border"><table className="w-full text-sm"><tbody>
+          {nums.data?.map((x) => (
+            <tr key={x.id} className="border-b border-border">
+              <td className="p-2 font-mono">{x.phone_number}</td><td className="p-2">{x.platform}</td><td className="p-2">{naira(x.price)}</td>
+              <td className="p-2"><select className="rounded bg-card p-1" value={x.status} onChange={(e) => run(supabase.from("numbers_inventory").update({ status: e.target.value }).eq("id", x.id), "Status updated")}>
+                {["available", "locked", "sold", "expired"].map((s) => <option key={s}>{s}</option>)}</select></td>
+            </tr>))}
+        </tbody></table></div>
+      </section>
+
+      <section>
+        <h2 className="mb-3 font-semibold">Withdrawals</h2>
+        <div className="space-y-2">{wds.data?.map((w) => (
+          <div key={w.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card p-3 text-sm">
+            <span>{w.account_name} · {w.bank_name} {w.account_number} · {naira(w.amount)} · <b>{w.status}</b></span>
+            {w.status === "pending" && <span className="flex gap-2">
+              <Button size="sm" variant="success" onClick={() => run(supabase.rpc("admin_review_withdrawal", { _id: w.id, _approve: true }), "Approved")}>Approve</Button>
+              <Button size="sm" variant="destructive" onClick={() => run(supabase.rpc("admin_review_withdrawal", { _id: w.id, _approve: false }), "Rejected & refunded")}>Reject</Button>
+            </span>}
+          </div>))}</div>
+      </section>
+
+      <section>
+        <h2 className="mb-3 font-semibold">Orders</h2>
+        <div className="space-y-2">{orders.data?.map((o) => (
+          <div key={o.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card p-3 text-sm">
+            <span className="font-mono">{o.phone_number}</span><span>{o.platform} · {naira(o.amount_paid)} · <b>{o.status}</b> {o.otp_code && `· OTP ${o.otp_code}`}</span>
+            {o.status === "active" && <span className="flex gap-2">
+              <Button size="sm" variant="secondary" onClick={() => { const c = prompt("OTP code"); if (c) void run(supabase.rpc("admin_set_otp", { _order_id: o.id, _otp: c }), "OTP sent"); }}>Set OTP</Button>
+              <Button size="sm" variant="outline" onClick={() => run(supabase.rpc("admin_refund_order", { _order_id: o.id }), "Refunded")}>Refund</Button>
+            </span>}
+          </div>))}</div>
+      </section>
+    </div>
+  );
+}

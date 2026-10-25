@@ -24,7 +24,7 @@ function StorePage() {
   const list = useQuery({
     queryKey: ["store", platform, country],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("list_available_numbers", { _platform: platform || undefined, _country: country || undefined });
+      const { data, error } = await supabase.rpc("list_available_numbers", { ...(platform ? { _platform: platform } : {}), ...(country ? { _country: country } : {}) });
       if (error) throw error;
       return data;
     },

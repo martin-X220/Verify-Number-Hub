@@ -1,0 +1,53 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Loader2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { initDeposit } from "@/lib/payments.functions";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { PageTitle } from "@/components/AppShell";
+import { TxList } from "@/components/TxList";
+
+export const Route = createFileRoute("/_authenticated/wallet")({
+  head: () => ({ meta: [{ title: "Wallet — VerifyNumber Hub" }, { name: "description", content: "Deposit funds and view transactions." }] }),
+  component: WalletPage,
+});
+
+function WalletPage() {
+  const [amount, setAmount] = useState("1000");
+  const [busy, setBusy] = useState<string | null>(null);
+  const start = useServerFn(initDeposit);
+  const txs = useQuery({
+    queryKey: ["txs", "all"],
+    queryFn: async () => (await supabase.from("wallet_transactions").select("*").order("created_at", { ascending: false }).limit(100)).data,
+  });
+
+  async function pay(provider: "paystack" | "flutterwave") {
+    setBusy(provider);
+    try {
+      const r = await start({ data: { provider, amount: Number(amount), origin: window.location.origin } });
+      window.location.href = r.url;
+    } catch (e) {
+      toast.error((e as Error).message);
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageTitle title="Wallet" sub="Your balance is credited once the payment provider confirms the payment." />
+      <div className="rounded-2xl border border-border bg-card p-5">
+        <label className="text-sm text-muted-foreground">Amount (₦, min 100)</label>
+        <Input type="number" min={100} value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-2" />
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button variant="hero" disabled={!!busy || Number(amount) < 100} onClick={() => pay("paystack")}>{busy === "paystack" && <Loader2 className="animate-spin" />} Pay with Paystack</Button>
+          <Button variant="success" disabled={!!busy || Number(amount) < 100} onClick={() => pay("flutterwave")}>{busy === "flutterwave" && <Loader2 className="animate-spin" />} Pay with Flutterwave</Button>
+        </div>
+      </div>
+      <TxList txs={txs.data} loading={txs.isLoading} />
+    </div>
+  );
+}
