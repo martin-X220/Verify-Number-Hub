@@ -2,7 +2,7 @@ import { naira } from "@/lib/format";
 
 type Tx = { id: string; type: string; amount: number; balance_after: number; reference: string; created_at: string };
 
-export function TxList({ txs, loading }: { txs?: Tx[] | null; loading?: boolean }) {
+export function TxList({ txs, loading }: { txs?: Tx[] | null | undefined; loading?: boolean | undefined }) {
   if (loading) return <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-14 animate-pulse rounded-xl bg-muted" />)}</div>;
   if (!txs?.length) return <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No transactions yet.</p>;
   return (
