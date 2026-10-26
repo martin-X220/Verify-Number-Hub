@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createHmac, timingSafeEqual } from "crypto";
+import { settlePaystackPayment } from "@/lib/paystack-settlement";
 
 export const Route = createFileRoute("/api/public/paystack-webhook")({
   server: {
@@ -13,20 +14,16 @@ export const Route = createFileRoute("/api/public/paystack-webhook")({
         if (sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
           return new Response("invalid signature", { status: 401 });
         }
-        const evt = JSON.parse(body) as { event: string; data?: { reference?: string } };
-        if (evt.event !== "charge.success" || !evt.data?.reference) return new Response("ignored");
-
-        // Re-verify with Paystack before crediting
-        const ref = evt.data.reference;
-        const vr = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(ref)}`, { headers: { Authorization: `Bearer ${key}` } });
-        const v = (await vr.json()) as { data?: { status: string; amount: number; currency: string; metadata?: { user_id?: string } } };
-        const userId = v.data?.metadata?.user_id;
-        if (v.data?.status !== "success" || v.data.currency !== "NGN" || !userId) return new Response("not verified", { status: 400 });
-
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { error } = await supabaseAdmin.rpc("credit_deposit", { _user_id: userId, _amount: v.data.amount / 100, _reference: ref });
-        if (error) { console.error(error); return new Response("error", { status: 500 }); }
-        return new Response("ok");
+        try {
+          const evt = JSON.parse(body) as { event?: string; data?: { reference?: unknown } };
+          if (evt.event !== "charge.success") return new Response("ignored");
+          const ref = evt.data?.reference;
+          if (typeof ref !== "string" || ref.length > 100 || !/^PSK_[a-zA-Z0-9-]+$/.test(ref)) return new Response("invalid reference", { status: 400 });
+          await settlePaystackPayment(key, ref);
+          return new Response("ok");
+        } catch {
+          return new Response("verification failed", { status: 503 });
+        }
       },
     },
   },
