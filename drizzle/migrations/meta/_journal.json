@@ -8,6 +8,13 @@
       "when": 1792971886275,
       "tag": "0000_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1792975326517,
+      "tag": "0001_paystack_deposit_intents",
+      "breakpoints": true
     }
   ]
 }
