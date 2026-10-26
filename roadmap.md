@@ -1,0 +1,4 @@
+- [ ] Configure the supplied Paystack public key.
+- [ ] Verify Paystack deposits server-side before idempotent wallet crediting.
+- [ ] Validate payment safeguards and wallet flow.
+- [ ] Collect matching Paystack secret key (waiting on secure entry).
