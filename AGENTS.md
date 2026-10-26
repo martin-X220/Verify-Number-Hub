@@ -8,6 +8,3 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
-
-- Paystack checkout is initialized server-side and resumed with the official inline SDK; no client callback may credit a wallet.
-- Persist Paystack deposit intents and settle them through a service-only row-locked RPC after provider verification, so references, owners, currency, amounts, and retries are bound atomically.
