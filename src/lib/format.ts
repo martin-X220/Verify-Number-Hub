@@ -1,9 +1,10 @@
+import { COUNTRIES as COUNTRY_LIST, COUNTRY_CODES } from "@/data/countries";
+
 export const PLATFORMS = ["WhatsApp", "Instagram", "Facebook", "Telegram", "TikTok", "Twitter", "Gmail", "Other"];
 
-export const COUNTRIES: Record<string, string> = {
-  NG: "Nigeria", US: "United States", GB: "United Kingdom", IN: "India", GH: "Ghana", KE: "Kenya",
-  ZA: "South Africa", CA: "Canada", DE: "Germany", FR: "France", BR: "Brazil", ID: "Indonesia",
-};
+export const COUNTRIES: Record<string, string> = Object.fromEntries(
+  COUNTRY_LIST.map(({ name }) => [COUNTRY_CODES[name], name]),
+);
 
 export function flag(code: string) {
   const c = code.toUpperCase();

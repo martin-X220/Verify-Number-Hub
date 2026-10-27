@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageTitle } from "@/components/AppShell";
 import { errMsg, naira } from "@/lib/format";
+import { COUNTRIES, COUNTRY_CODES, fullPhoneNumber } from "@/data/countries";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [{ title: "Admin — VerifyNumber Hub" }, { name: "description", content: "Admin console." }] }),
@@ -30,7 +31,9 @@ function AdminPage() {
   }
   async function add(e: FormEvent) {
     e.preventDefault();
-    await run(supabase.from("numbers_inventory").insert({ phone_number: n.phone, country_code: n.cc.toUpperCase(), platform: n.platform, price: Number(n.price) }), "Number added");
+    const selected = COUNTRIES.find(({ name }) => COUNTRY_CODES[name] === n.cc);
+    if (!selected) return;
+    await run(supabase.from("numbers_inventory").insert({ phone_number: fullPhoneNumber(selected.dial, n.phone), country_code: n.cc, platform: n.platform, price: Number(n.price) }), "Number added");
   }
 
   if (isLoading) return null;
@@ -48,8 +51,10 @@ function AdminPage() {
       <section>
         <h2 className="mb-3 font-semibold">Numbers inventory</h2>
         <form onSubmit={add} className="mb-3 grid gap-2 sm:grid-cols-5">
-          <Input placeholder="+234..." required value={n.phone} onChange={(e) => setN({ ...n, phone: e.target.value })} />
-          <Input placeholder="CC" required maxLength={2} value={n.cc} onChange={(e) => setN({ ...n, cc: e.target.value })} />
+          <Input placeholder="Phone number" aria-label="Phone number" type="tel" pattern="[0-9]+" required value={n.phone} onChange={(e) => setN({ ...n, phone: e.target.value })} />
+          <select aria-label="Phone country" className="h-10 min-w-0 rounded-lg border border-input bg-card px-3 text-sm" required value={n.cc} onChange={(e) => setN({ ...n, cc: e.target.value })}>
+            {COUNTRIES.map(({ name, dial }) => <option key={name} value={COUNTRY_CODES[name]}>{name} ({dial})</option>)}
+          </select>
           <Input placeholder="Platform" required value={n.platform} onChange={(e) => setN({ ...n, platform: e.target.value })} />
           <Input placeholder="Price" type="number" required value={n.price} onChange={(e) => setN({ ...n, price: e.target.value })} />
           <Button variant="hero">Add</Button>

@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Keep the supplied name/dial country array in `src/data/countries.ts` with a separate ISO-code mapping; inventory and store filters require ISO codes, while phone storage combines the selected dial and local number.
