@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      deposit_intents: {
+        Row: {
+          amount_minor: number
+          created_at: string
+          credited_at: string | null
+          currency: string
+          reference: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          amount_minor: number
+          created_at?: string
+          credited_at?: string | null
+          currency?: string
+          reference: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          amount_minor?: number
+          created_at?: string
+          credited_at?: string | null
+          currency?: string
+          reference?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       numbers_inventory: {
         Row: {
           country_code: string
@@ -279,6 +309,15 @@ export type Database = {
       request_withdrawal: {
         Args: { _acct: string; _amount: number; _bank: string; _name: string }
         Returns: string
+      }
+      settle_paystack_deposit: {
+        Args: {
+          _amount_minor: number
+          _currency: string
+          _reference: string
+          _user_id: string
+        }
+        Returns: boolean
       }
     }
     Enums: {
