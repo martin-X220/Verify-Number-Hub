@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createHmac, timingSafeEqual } from "crypto";
+import { verifiedPaystackTransaction } from "@/lib/paystack";
 
 export const Route = createFileRoute("/api/public/paystack-webhook")({
   server: {
@@ -7,6 +8,7 @@ export const Route = createFileRoute("/api/public/paystack-webhook")({
       POST: async ({ request }) => {
         const key = process.env["PAYSTACK_SECRET_KEY"];
         if (!key) return new Response("not configured", { status: 500 });
+        if (!key.startsWith("sk_test_")) return new Response("test payments not configured", { status: 503 });
         const body = await request.text();
         const sig = request.headers.get("x-paystack-signature") ?? "";
         const expected = createHmac("sha512", key).update(body).digest("hex");
@@ -19,12 +21,13 @@ export const Route = createFileRoute("/api/public/paystack-webhook")({
         // Re-verify with Paystack before crediting
         const ref = evt.data.reference;
         const vr = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(ref)}`, { headers: { Authorization: `Bearer ${key}` } });
-        const v = (await vr.json()) as { data?: { status: string; amount: number; currency: string; metadata?: { user_id?: string } } };
-        const userId = v.data?.metadata?.user_id;
-        if (v.data?.status !== "success" || v.data.currency !== "NGN" || !userId) return new Response("not verified", { status: 400 });
+        if (!vr.ok) return new Response("verification unavailable", { status: 502 });
+        const tx = verifiedPaystackTransaction(await vr.json(), ref);
+        const userId = tx?.metadata?.user_id;
+        if (!tx || !userId) return new Response("not verified", { status: 400 });
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { error } = await supabaseAdmin.rpc("credit_deposit", { _user_id: userId, _amount: v.data.amount / 100, _reference: ref });
+        const { error } = await supabaseAdmin.rpc("credit_deposit", { _user_id: userId, _amount: tx.amount / 100, _reference: ref });
         if (error) { console.error(error); return new Response("error", { status: 500 }); }
         return new Response("ok");
       },
