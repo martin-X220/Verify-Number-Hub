@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { PageTitle } from "@/components/AppShell";
 import { COUNTRIES, PLATFORMS, errMsg, flag, naira } from "@/lib/format";
+import { COUNTRIES as COUNTRY_LIST, COUNTRY_CODES } from "@/data/countries";
 
 export const Route = createFileRoute("/_authenticated/store")({
   head: () => ({ meta: [{ title: "Store — VerifyNumber Hub" }, { name: "description", content: "Browse available virtual numbers." }] }),
@@ -53,7 +54,7 @@ function StorePage() {
         </select>
         <select className={selectCls} value={country} onChange={(e) => setCountry(e.target.value)} aria-label="Country">
           <option value="">All countries</option>
-          {Object.entries(COUNTRIES).map(([c, n]) => <option key={c} value={c}>{flag(c)} {n}</option>)}
+          {COUNTRY_LIST.map(({ name, dial }) => <option key={name} value={COUNTRY_CODES[name]}>{name} ({dial})</option>)}
         </select>
       </div>
       {list.isLoading ? (
