@@ -10,3 +10,4 @@
 <!-- LOVABLE:END -->
 
 - Keep the supplied name/dial country array in `src/data/countries.ts` with a separate ISO-code mapping; inventory and store filters require ISO codes, while phone storage combines the selected dial and local number.
+- Share provider-response validation between Paystack return verification and webhooks; both paths must verify with Paystack before using the unique-reference credit RPC.
