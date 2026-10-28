@@ -11,7 +11,7 @@ import { errMsg, naira } from "@/lib/format";
 import { COUNTRIES, COUNTRY_CODES, fullPhoneNumber } from "@/data/countries";
 
 export const Route = createFileRoute("/_authenticated/admin")({
-  head: () => ({ meta: [{ title: "Admin — VerifyNumber Hub" }, { name: "description", content: "Admin console." }] }),
+  head: () => ({ meta: [{ title: "Admin — VerifyNumber Hub" }, { name: "description", content: "Admin console." }, { property: "og:title", content: "Admin — VerifyNumber Hub" }, { property: "og:description", content: "Admin console." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: AdminPage,
 });
 

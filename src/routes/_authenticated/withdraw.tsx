@@ -9,7 +9,7 @@ import { PageTitle } from "@/components/AppShell";
 import { errMsg, naira } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/withdraw")({
-  head: () => ({ meta: [{ title: "Withdraw — VerifyNumber Hub" }, { name: "description", content: "Request a withdrawal to your bank." }] }),
+  head: () => ({ meta: [{ title: "Withdraw — VerifyNumber Hub" }, { name: "description", content: "Request a withdrawal to your bank." }, { property: "og:title", content: "Withdraw — VerifyNumber Hub" }, { property: "og:description", content: "Request a withdrawal to your bank." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: WithdrawPage,
 });
 

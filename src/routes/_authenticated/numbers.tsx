@@ -9,7 +9,7 @@ import { PageTitle } from "@/components/AppShell";
 import { errMsg, flag, naira } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/numbers")({
-  head: () => ({ meta: [{ title: "My Numbers — VerifyNumber Hub" }, { name: "description", content: "Your active numbers and OTP inbox." }] }),
+  head: () => ({ meta: [{ title: "My Numbers — VerifyNumber Hub" }, { name: "description", content: "Your active numbers and OTP inbox." }, { property: "og:title", content: "My Numbers — VerifyNumber Hub" }, { property: "og:description", content: "Your active numbers and OTP inbox." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: NumbersPage,
 });
 
