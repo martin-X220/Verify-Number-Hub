@@ -14,7 +14,7 @@ import { TxList } from "@/components/TxList";
 export const Route = createFileRoute("/_authenticated/wallet")({
   head: () => ({ meta: [{ title: "Wallet — VerifyNumber Hub" }, { name: "description", content: "Deposit funds and view transactions." }] }),
   component: WalletPage,
-  validateSearch: (search: Record<string, unknown>) => ({ ref: typeof search.ref === "string" ? search.ref : undefined }),
+  validateSearch: (search: Record<string, unknown>): { ref?: string } => ({ ref: typeof search["ref"] === "string" ? search["ref"] : undefined }),
 });
 
 function WalletPage() {
