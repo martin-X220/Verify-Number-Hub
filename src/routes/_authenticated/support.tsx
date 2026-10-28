@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { PageTitle } from "@/components/AppShell";
 
 export const Route = createFileRoute("/_authenticated/support")({
-  head: () => ({ meta: [{ title: "Support — VerifyNumber Hub" }, { name: "description", content: "Chat with support." }] }),
+  head: () => ({ meta: [{ title: "Support — VerifyNumber Hub" }, { name: "description", content: "Chat with support." }, { property: "og:title", content: "Support — VerifyNumber Hub" }, { property: "og:description", content: "Chat with support." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: SupportPage,
 });
 

@@ -10,7 +10,7 @@ import { COUNTRIES, PLATFORMS, errMsg, flag, naira } from "@/lib/format";
 import { COUNTRIES as COUNTRY_LIST, COUNTRY_CODES } from "@/data/countries";
 
 export const Route = createFileRoute("/_authenticated/store")({
-  head: () => ({ meta: [{ title: "Store — VerifyNumber Hub" }, { name: "description", content: "Browse available virtual numbers." }] }),
+  head: () => ({ meta: [{ title: "Store — VerifyNumber Hub" }, { name: "description", content: "Browse available virtual numbers." }, { property: "og:title", content: "Store — VerifyNumber Hub" }, { property: "og:description", content: "Browse available virtual numbers." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: StorePage,
 });
 
