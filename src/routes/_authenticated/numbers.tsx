@@ -7,6 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { PageTitle } from "@/components/AppShell";
 import { errMsg, flag, naira } from "@/lib/format";
+import { useTestMode } from "@/components/TestModeProvider";
+import { demoCode, dollars } from "@/lib/demo-numbers";
 
 export const Route = createFileRoute("/_authenticated/numbers")({
   head: () => ({ meta: [{ title: "My Numbers — VerifyNumber Hub" }, { name: "description", content: "Your active numbers and OTP inbox." }, { property: "og:title", content: "My Numbers — VerifyNumber Hub" }, { property: "og:description", content: "Your active numbers and OTP inbox." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -14,12 +16,14 @@ export const Route = createFileRoute("/_authenticated/numbers")({
 });
 
 function NumbersPage() {
+  const test = useTestMode();
   const qc = useQueryClient();
   const [now, setNow] = useState(Date.now());
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 15000); return () => clearInterval(t); }, []);
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), test.enabled ? 100 : 15000); return () => clearInterval(t); }, [test.enabled]);
 
   const orders = useQuery({
     queryKey: ["orders", "active"],
+    enabled: test.ready && !test.enabled,
     queryFn: async () => {
       const { data, error } = await supabase.from("orders").select("*").eq("status", "active").order("created_at", { ascending: false });
       if (error) throw error;
@@ -28,6 +32,7 @@ function NumbersPage() {
   });
 
   useEffect(() => {
+    if (!test.ready || test.enabled) return;
     const ch = supabase
       .channel(`orders-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, (p) => {
@@ -37,10 +42,11 @@ function NumbersPage() {
       })
       .subscribe();
     return () => { supabase.removeChannel(ch); };
-  }, [qc]);
+  }, [qc, test.ready, test.enabled]);
 
   const act = useMutation({
     mutationFn: async ({ id, kind }: { id: string; kind: "cancel" | "complete" }) => {
+      if (test.enabled) { test.act(id, kind); return kind; }
       const { error } = kind === "cancel" ? await supabase.rpc("cancel_order", { _order_id: id }) : await supabase.rpc("complete_order", { _order_id: id });
       if (error) throw error;
       return kind;
@@ -49,27 +55,29 @@ function NumbersPage() {
     onError: (e) => toast.error(errMsg(e)),
   });
 
+  const items = test.enabled ? test.orders.filter((order) => order.status === "active").map((order) => ({ ...order, otp_code: demoCode(order, now) })) : orders.data;
+
   return (
     <div>
       <PageTitle title="My numbers" sub="Codes appear here automatically — no refresh needed." />
-      {orders.isLoading ? (
+      {!test.ready || (!test.enabled && orders.isLoading) ? (
         <div className="h-48 animate-pulse rounded-2xl bg-muted" />
-      ) : !orders.data?.length ? (
+      ) : !items?.length ? (
         <div className="rounded-2xl border border-dashed border-border p-10 text-center">
           <p className="text-muted-foreground">No active numbers.</p>
           <Button asChild variant="hero" className="mt-4"><Link to="/store">Buy a number</Link></Button>
         </div>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
-          {orders.data.map((o) => {
+          {items.map((o) => {
             const mins = (now - new Date(o.created_at).getTime()) / 60000;
-            const canCancel = !o.otp_code && mins >= 10;
+            const canCancel = !o.otp_code && (test.enabled || mins >= 10);
             const busy = act.isPending && act.variables?.id === o.id;
             return (
               <div key={o.id} className="rounded-2xl border border-border bg-card p-5">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold">{flag(o.country_code)} {o.platform}</span>
-                  <span className="text-xs text-muted-foreground">{naira(o.amount_paid)}</span>
+                  <span className="text-sm font-semibold">{flag(o.country_code)} {test.enabled && "TEST · "}{o.platform}</span>
+                  <span className="text-xs text-muted-foreground">{test.enabled ? dollars(Number(o.amount_paid)) : naira(o.amount_paid)}</span>
                 </div>
                 <p className="mt-3 font-mono text-2xl font-semibold">{o.phone_number}</p>
                 <div className="mt-4 rounded-xl border border-border bg-background p-4">

@@ -1,4 +1,5 @@
 # Requested updates
+- [ ] Add AI Gateway deposit troubleshooting in Wallet using authenticated payment status, then verify a real request.
 - [ ] Add Settings Test Mode toggle, TEST-labeled USA/Nigeria/UK demo inventory, isolated demo-wallet deductions, and OTP 123456 after 10 seconds.
 - [ ] Connect live SMS-MAN inventory and purchase flow without changing the design; blocked until SMS-MAN credentials are supplied.
 - [ ] Expand real inventory coverage and restock only actual supplier stock; never fabricate real purchasable numbers or guarantee supplier availability.
