@@ -160,6 +160,42 @@ export type Database = {
         }
         Relationships: []
       }
+      supplier_purchases: {
+        Row: {
+          country_code: string
+          created_at: string
+          id: string
+          order_id: string | null
+          price_naira: number
+          provider_request_id: string | null
+          service: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          country_code: string
+          created_at?: string
+          id?: string
+          order_id?: string | null
+          price_naira: number
+          provider_request_id?: string | null
+          service: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          country_code?: string
+          created_at?: string
+          id?: string
+          order_id?: string | null
+          price_naira?: number
+          provider_request_id?: string | null
+          service?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       support_chats: {
         Row: {
           created_at: string
@@ -288,6 +324,10 @@ export type Database = {
         Args: { _amount: number; _reference: string; _user_id: string }
         Returns: boolean
       }
+      fulfill_supplier_purchase: {
+        Args: { _id: string; _phone: string; _request: string }
+        Returns: string
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -305,9 +345,14 @@ export type Database = {
           price: number
         }[]
       }
+      refund_supplier_purchase: { Args: { _id: string }; Returns: boolean }
       release_stale_locks: { Args: never; Returns: number }
       request_withdrawal: {
         Args: { _acct: string; _amount: number; _bank: string; _name: string }
+        Returns: string
+      }
+      reserve_supplier_purchase: {
+        Args: { _country: string; _service: string }
         Returns: string
       }
       settle_paystack_deposit: {
