@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageTitle } from "@/components/AppShell";
 import { TxList } from "@/components/TxList";
+import { DepositHelp } from "@/components/DepositHelp";
 
 export const Route = createFileRoute("/_authenticated/wallet")({
   head: () => ({ meta: [{ title: "Wallet — VerifyNumber Hub" }, { name: "description", content: "Deposit funds and view transactions." }, { property: "og:title", content: "Wallet — VerifyNumber Hub" }, { property: "og:description", content: "Deposit funds and view transactions." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -70,6 +71,7 @@ function WalletPage() {
         </div>
       </div>
       <TxList txs={txs.data} loading={txs.isLoading} />
+      <DepositHelp />
     </div>
   );
 }

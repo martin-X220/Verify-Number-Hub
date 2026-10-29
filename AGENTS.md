@@ -12,3 +12,4 @@
 - Keep the supplied name/dial country array in `src/data/countries.ts` with a separate ISO-code mapping; inventory and store filters require ISO codes, while phone storage combines the selected dial and local number.
 - Share provider-response validation between Paystack return verification and webhooks; both paths must verify with Paystack before using the unique-reference credit RPC.
 - Keep test-mode orders and wallet state in a user-scoped local demo provider, never in real orders or balances; gate supplier calls until hydration resolves the selected mode.
+- Deposit troubleshooting reads only authenticated caller-owned payment records and uses server-only Lovable AI Responses helpers; generated advice cannot mutate payment status or wallet balances.
