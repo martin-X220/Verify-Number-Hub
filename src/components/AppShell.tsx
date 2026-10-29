@@ -1,10 +1,12 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { LayoutDashboard, Store, Smartphone, Wallet, ArrowUpFromLine, MessageCircle, Shield, LogOut } from "lucide-react";
+import { LayoutDashboard, Store, Smartphone, Wallet, ArrowUpFromLine, MessageCircle, Shield, LogOut, Settings } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAccount } from "@/hooks/use-account";
 import { naira } from "@/lib/format";
+import { TestModeProvider, useTestMode } from "@/components/TestModeProvider";
+import { dollars } from "@/lib/demo-numbers";
 
 const NAV = [
   { to: "/dashboard", label: "Home", icon: LayoutDashboard },
@@ -27,7 +29,12 @@ export function Logo() {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
+  return <TestModeProvider><ShellContent>{children}</ShellContent></TestModeProvider>;
+}
+
+function ShellContent({ children }: { children: ReactNode }) {
   const { data } = useAccount();
+  const test = useTestMode();
   const qc = useQueryClient();
   const navigate = useNavigate();
 
@@ -56,6 +63,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Shield className="h-4 w-4" /> Admin
             </Link>
           )}
+          <Link to="/settings" className={linkCls} activeProps={{ className: activeCls }}><Settings className="h-4 w-4" /> Settings</Link>
         </nav>
         <button onClick={signOut} className={linkCls}><LogOut className="h-4 w-4" /> Sign out</button>
       </aside>
@@ -66,8 +74,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span className="hidden text-sm text-muted-foreground md:block">{data?.profile?.email}</span>
           <div className="flex items-center gap-2">
             <Link to="/wallet" className="rounded-full border border-border bg-card px-3 py-1.5 text-sm font-semibold">
-              <span className="text-muted-foreground">Bal </span>{naira(data?.profile?.wallet_balance)}
+              <span className="text-muted-foreground">{test.enabled ? "TEST Bal " : "Bal "}</span>{test.enabled ? dollars(test.balance) : naira(data?.profile?.wallet_balance)}
             </Link>
+            <Link to="/settings" className="rounded-full border border-border p-2 md:hidden" aria-label="Settings"><Settings className="h-4 w-4" /></Link>
             {data?.isAdmin && <Link to="/admin" className="rounded-full border border-border p-2 md:hidden" aria-label="Admin"><Shield className="h-4 w-4" /></Link>}
             <button onClick={signOut} className="rounded-full border border-border p-2 md:hidden" aria-label="Sign out"><LogOut className="h-4 w-4" /></button>
           </div>

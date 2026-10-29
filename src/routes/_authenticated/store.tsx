@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { PageTitle } from "@/components/AppShell";
 import { COUNTRIES, PLATFORMS, errMsg, flag, naira } from "@/lib/format";
 import { COUNTRIES as COUNTRY_LIST, COUNTRY_CODES } from "@/data/countries";
+import { useTestMode } from "@/components/TestModeProvider";
+import { demoInventory, dollars } from "@/lib/demo-numbers";
 
 export const Route = createFileRoute("/_authenticated/store")({
   head: () => ({ meta: [{ title: "Store — VerifyNumber Hub" }, { name: "description", content: "Browse available virtual numbers." }, { property: "og:title", content: "Store — VerifyNumber Hub" }, { property: "og:description", content: "Browse available virtual numbers." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -17,6 +19,7 @@ export const Route = createFileRoute("/_authenticated/store")({
 const selectCls = "h-10 rounded-lg border border-input bg-card px-3 text-sm";
 
 function StorePage() {
+  const test = useTestMode();
   const [platform, setPlatform] = useState("");
   const [country, setCountry] = useState("");
   const qc = useQueryClient();
@@ -24,6 +27,7 @@ function StorePage() {
 
   const list = useQuery({
     queryKey: ["store", platform, country],
+    enabled: test.ready && !test.enabled,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("list_available_numbers", { ...(platform ? { _platform: platform } : {}), ...(country ? { _country: country } : {}) });
       if (error) throw error;
@@ -33,6 +37,7 @@ function StorePage() {
 
   const buy = useMutation({
     mutationFn: async (id: string) => {
+      if (test.enabled) { test.buy(id); return; }
       const { error } = await supabase.rpc("buy_number", { _number_id: id });
       if (error) throw error;
     },
@@ -43,6 +48,8 @@ function StorePage() {
     },
     onError: (e) => { toast.error(errMsg(e)); qc.invalidateQueries({ queryKey: ["store"] }); },
   });
+
+  const items = test.enabled ? demoInventory().filter((item) => (!platform || item.platform === platform) && (!country || item.country_code === country)) : list.data;
 
   return (
     <div>
@@ -57,24 +64,24 @@ function StorePage() {
           {COUNTRY_LIST.map(({ name, dial }) => <option key={name} value={COUNTRY_CODES[name]}>{name} ({dial})</option>)}
         </select>
       </div>
-      {list.isLoading ? (
+      {!test.ready || (!test.enabled && list.isLoading) ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{[...Array(6)].map((_, i) => <div key={i} className="h-40 animate-pulse rounded-2xl bg-muted" />)}</div>
-      ) : list.error ? (
+      ) : !test.enabled && list.error ? (
         <p className="text-destructive">{errMsg(list.error)}</p>
-      ) : !list.data?.length ? (
+      ) : !items?.length ? (
         <p className="rounded-xl border border-dashed border-border p-10 text-center text-muted-foreground">No numbers available for this filter.</p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {list.data.map((n) => (
+          {items.map((n) => (
             <div key={n.id} className="flex flex-col rounded-2xl border border-border bg-card p-5 transition hover:border-primary">
               <div className="flex items-center justify-between">
                 <span className="text-3xl">{flag(n.country_code)}</span>
-                <span className="rounded-full bg-primary/15 px-2.5 py-1 text-xs font-semibold text-primary">{n.platform}</span>
+                <span className="rounded-full bg-primary/15 px-2.5 py-1 text-xs font-semibold text-primary">{test.enabled && "TEST · "}{n.platform}</span>
               </div>
               <p className="mt-4 font-mono text-lg">{n.masked_number}</p>
               <p className="text-xs text-muted-foreground">{COUNTRIES[n.country_code] ?? n.country_code}</p>
               <div className="mt-4 flex items-center justify-between">
-                <span className="text-xl font-bold text-success">{naira(n.price)}</span>
+                <span className="text-xl font-bold text-success">{test.enabled ? dollars(Number(n.price)) : naira(n.price)}</span>
                 <Button variant="hero" size="sm" disabled={buy.isPending} onClick={() => buy.mutate(n.id)}>
                   {buy.isPending && buy.variables === n.id && <Loader2 className="animate-spin" />} Buy
                 </Button>
