@@ -6,7 +6,7 @@ export const Route = createFileRoute("/api/public/paystack-webhook")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const key = process.env["PAYSTACK_SECRET_KEY"];
+        const key = process.env["STRIPE_TEST_API_KEY"];
         if (!key) return new Response("not configured", { status: 500 });
         if (!key.startsWith("sk_test_")) return new Response("test payments not configured", { status: 503 });
         const body = await request.text();
