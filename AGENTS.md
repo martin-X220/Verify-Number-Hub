@@ -13,3 +13,5 @@
 - Share provider-response validation between Paystack return verification and webhooks; both paths must verify with Paystack before using the unique-reference credit RPC.
 - Keep test-mode orders and wallet state in a user-scoped local demo provider, never in real orders or balances; gate supplier calls until hydration resolves the selected mode.
 - Deposit troubleshooting reads only authenticated caller-owned payment records and uses server-only Lovable AI Responses helpers; generated advice cannot mutate payment status or wallet balances.
+- Paystack checkout, verification, and webhooks share the builder-selected saved test credential reference so all payment paths use the same account.
+- SMS-MAN purchases reserve funds atomically before supplier allocation; uncertain responses remain pending for reconciliation rather than retrying or refunding an unknown supplier outcome.

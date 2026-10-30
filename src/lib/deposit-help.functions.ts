@@ -9,9 +9,15 @@ export const troubleshootDeposit = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const key = process.env["LOVABLE_API_KEY"];
     if (!key) return { answer: "", error: "AI troubleshooting is not configured." };
+    let intentQuery = context.supabase.from("deposit_intents").select("reference, amount_minor, currency, status, created_at, credited_at").eq("user_id", context.userId);
+    let transactionQuery = context.supabase.from("wallet_transactions").select("reference, amount, created_at").eq("user_id", context.userId).eq("type", "deposit");
+    if (data.reference) {
+      intentQuery = intentQuery.eq("reference", data.reference);
+      transactionQuery = transactionQuery.eq("reference", data.reference);
+    }
     const [intentResult, transactionResult] = await Promise.all([
-      context.supabase.from("deposit_intents").select("reference, amount_minor, currency, status, created_at, credited_at").eq("user_id", context.userId).order("created_at", { ascending: false }).limit(10),
-      context.supabase.from("wallet_transactions").select("reference, amount, created_at").eq("user_id", context.userId).eq("type", "deposit").order("created_at", { ascending: false }).limit(10),
+      intentQuery.order("created_at", { ascending: false }).limit(10),
+      transactionQuery.order("created_at", { ascending: false }).limit(10),
     ]);
     if (intentResult.error || transactionResult.error) return { answer: "", error: "Could not read your payment status. Please try again later." };
     const intents = (intentResult.data ?? []).filter((row) => !data.reference || row.reference === data.reference);
