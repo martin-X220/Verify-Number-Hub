@@ -51,6 +51,10 @@ function NumbersPage() {
   const act = useMutation({
     mutationFn: async ({ id, kind }: { id: string; kind: "cancel" | "complete" }) => {
       if (test.enabled) { test.act(id, kind); return kind; }
+      if (kind === "cancel") {
+        const result = await cancelSupplier({ data: { orderId: id } });
+        if (result.supplier) return kind;
+      }
       const { error } = kind === "cancel" ? await supabase.rpc("cancel_order", { _order_id: id }) : await supabase.rpc("complete_order", { _order_id: id });
       if (error) throw error;
       return kind;
