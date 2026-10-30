@@ -10,6 +10,8 @@ import { COUNTRIES, PLATFORMS, errMsg, flag, naira } from "@/lib/format";
 import { COUNTRIES as COUNTRY_LIST, COUNTRY_CODES } from "@/data/countries";
 import { useTestMode } from "@/components/TestModeProvider";
 import { demoInventory, dollars } from "@/lib/demo-numbers";
+import { useServerFn } from "@tanstack/react-start";
+import { listSupplierStock, buySupplierNumber } from "@/lib/smsman.functions";
 
 export const Route = createFileRoute("/_authenticated/store")({
   head: () => ({ meta: [{ title: "Store — VerifyNumber Hub" }, { name: "description", content: "Browse available virtual numbers." }, { property: "og:title", content: "Store — VerifyNumber Hub" }, { property: "og:description", content: "Browse available virtual numbers." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -24,6 +26,9 @@ function StorePage() {
   const [country, setCountry] = useState("");
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const supplierList = useServerFn(listSupplierStock);
+  const supplierBuy = useServerFn(buySupplierNumber);
+  const supplier = useQuery({ queryKey: ["supplier-stock"], enabled: test.ready && !test.enabled, queryFn: () => supplierList(), refetchInterval: 60000 });
 
   const list = useQuery({
     queryKey: ["store", platform, country],
@@ -38,6 +43,7 @@ function StorePage() {
   const buy = useMutation({
     mutationFn: async (id: string) => {
       if (test.enabled) { test.buy(id); return; }
+      if (id.startsWith("SMSMAN-")) { await supplierBuy({ data: { id } }); return; }
       const { error } = await supabase.rpc("buy_number", { _number_id: id });
       if (error) throw error;
     },
@@ -49,7 +55,8 @@ function StorePage() {
     onError: (e) => { toast.error(errMsg(e)); qc.invalidateQueries({ queryKey: ["store"] }); },
   });
 
-  const items = test.enabled ? demoInventory().filter((item) => (!platform || item.platform === platform) && (!country || item.country_code === country)) : list.data;
+  const matches = (item: { platform: string; country_code: string }) => (!platform || item.platform === platform) && (!country || item.country_code === country);
+  const items = test.enabled ? demoInventory().filter(matches) : [...(list.data ?? []), ...(supplier.data ?? []).filter(matches)];
 
   return (
     <div>
@@ -64,9 +71,10 @@ function StorePage() {
           {COUNTRY_LIST.map(({ name, dial }) => <option key={name} value={COUNTRY_CODES[name]}>{name} ({dial})</option>)}
         </select>
       </div>
-      {!test.ready || (!test.enabled && list.isLoading) ? (
+      {!test.enabled && supplier.error && <p role="alert" className="mb-4 text-sm text-destructive">{errMsg(supplier.error)}</p>}
+      {!test.ready || (!test.enabled && (list.isLoading || supplier.isLoading)) ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{[...Array(6)].map((_, i) => <div key={i} className="h-40 animate-pulse rounded-2xl bg-muted" />)}</div>
-      ) : !test.enabled && list.error ? (
+      ) : !test.enabled && list.error && !items.length ? (
         <p className="text-destructive">{errMsg(list.error)}</p>
       ) : !items?.length ? (
         <p className="rounded-xl border border-dashed border-border p-10 text-center text-muted-foreground">No numbers available for this filter.</p>
