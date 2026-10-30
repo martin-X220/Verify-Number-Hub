@@ -19,7 +19,7 @@ export const initDeposit = createServerFn({ method: "POST" })
     const callback = `${data.origin}/wallet?ref=${reference}`;
 
     if (data.provider === "paystack") {
-      const key = process.env["PAYSTACK_SECRET_KEY"];
+      const key = process.env["STRIPE_TEST_API_KEY"];
       if (!key) throw new Error("Paystack is not configured yet");
       if (!key.startsWith("sk_test_")) throw new Error("Paystack test payments are not configured. Please update the payment settings.");
       const res = await fetch("https://api.paystack.co/transaction/initialize", {
@@ -48,7 +48,7 @@ export const verifyDeposit = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: { reference: string }) => z.object({ reference: z.string().regex(/^PSK_[a-f0-9-]{36}$/) }).parse(data))
   .handler(async ({ data, context }) => {
-    const key = process.env["PAYSTACK_SECRET_KEY"];
+    const key = process.env["STRIPE_TEST_API_KEY"];
     if (!key || !key.startsWith("sk_test_")) throw new Error("Paystack test payments are not configured. Please update the payment settings.");
     const response = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(data.reference)}`, {
       headers: { Authorization: `Bearer ${key}` },

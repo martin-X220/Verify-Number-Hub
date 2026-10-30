@@ -1,4 +1,5 @@
 # Requested updates
+- [ ] Connect Paystack test checkout using the supplied public key and saved STRIPE_TEST_API_KEY reference; verify checkout safely.
 - [ ] Add AI Gateway deposit troubleshooting in Wallet using authenticated payment status, then verify a real request.
 - [ ] Add Settings Test Mode toggle, TEST-labeled USA/Nigeria/UK demo inventory, isolated demo-wallet deductions, and OTP 123456 after 10 seconds.
 - [ ] Connect live SMS-MAN inventory and purchase flow without changing the design; blocked until SMS-MAN credentials are supplied.

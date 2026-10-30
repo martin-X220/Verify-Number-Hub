@@ -9,6 +9,8 @@ import { PageTitle } from "@/components/AppShell";
 import { errMsg, flag, naira } from "@/lib/format";
 import { useTestMode } from "@/components/TestModeProvider";
 import { demoCode, dollars } from "@/lib/demo-numbers";
+import { useServerFn } from "@tanstack/react-start";
+import { pollSupplierCodes, cancelSupplierOrder } from "@/lib/smsman.functions";
 
 export const Route = createFileRoute("/_authenticated/numbers")({
   head: () => ({ meta: [{ title: "My Numbers — VerifyNumber Hub" }, { name: "description", content: "Your active numbers and OTP inbox." }, { property: "og:title", content: "My Numbers — VerifyNumber Hub" }, { property: "og:description", content: "Your active numbers and OTP inbox." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -17,6 +19,8 @@ export const Route = createFileRoute("/_authenticated/numbers")({
 
 function NumbersPage() {
   const test = useTestMode();
+  const poll = useServerFn(pollSupplierCodes);
+  const cancelSupplier = useServerFn(cancelSupplierOrder);
   const qc = useQueryClient();
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), test.enabled ? 100 : 15000); return () => clearInterval(t); }, [test.enabled]);
@@ -47,6 +51,10 @@ function NumbersPage() {
   const act = useMutation({
     mutationFn: async ({ id, kind }: { id: string; kind: "cancel" | "complete" }) => {
       if (test.enabled) { test.act(id, kind); return kind; }
+      if (kind === "cancel") {
+        const result = await cancelSupplier({ data: { orderId: id } });
+        if (result.supplier) return kind;
+      }
       const { error } = kind === "cancel" ? await supabase.rpc("cancel_order", { _order_id: id }) : await supabase.rpc("complete_order", { _order_id: id });
       if (error) throw error;
       return kind;
@@ -56,6 +64,7 @@ function NumbersPage() {
   });
 
   const items = test.enabled ? test.orders.filter((order) => order.status === "active").map((order) => ({ ...order, otp_code: demoCode(order, now) })) : orders.data;
+  useQuery({ queryKey: ["supplier-otp"], enabled: test.ready && !test.enabled && !!orders.data?.some((order) => !order.otp_code), queryFn: async () => { const result = await poll(); await qc.invalidateQueries({ queryKey: ["orders"] }); return result; }, refetchInterval: 15000, retry: false });
 
   return (
     <div>
