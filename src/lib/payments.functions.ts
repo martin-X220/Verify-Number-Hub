@@ -28,7 +28,7 @@ export const initDeposit = createServerFn({ method: "POST" })
         body: JSON.stringify({ email, amount: Math.round(data.amount * 100), currency: "NGN", reference, callback_url: callback, metadata: { user_id: context.userId } }),
       });
       const j = (await res.json()) as { status: boolean; message: string; data?: { authorization_url: string } };
-      if (!res.ok || !j.status || !j.data) throw new Error("Could not start Paystack payment");
+      if (!res.ok || !j.status || !j.data) throw new Error(j.message === "Invalid key" ? "Paystack rejected the saved test secret. Please update it with your Paystack Test Secret Key." : "Could not start Paystack payment");
       return { url: j.data.authorization_url, reference };
     }
 
