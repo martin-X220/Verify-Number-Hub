@@ -24,6 +24,7 @@ function StorePage() {
   const test = useTestMode();
   const [platform, setPlatform] = useState("");
   const [country, setCountry] = useState("");
+  const [search, setSearch] = useState("");
   const qc = useQueryClient();
   const navigate = useNavigate();
   const supplierList = useServerFn(listSupplierStock);
@@ -56,11 +57,19 @@ function StorePage() {
   });
 
   const matches = (item: { platform: string; country_code: string }) => (!platform || item.platform === platform) && (!country || item.country_code === country);
-  const items = test.enabled ? demoInventory().filter(matches) : [...(list.data ?? []), ...(supplier.data ?? []).filter(matches)];
+  const q = search.trim().toLowerCase();
+  const searchMatch = (item: { country_code: string }) => {
+    if (!q) return true;
+    const name = (COUNTRIES[item.country_code] ?? item.country_code).toLowerCase();
+    const alias = item.country_code === "GB" ? " uk" : item.country_code === "US" ? " usa us" : "";
+    return (name + " " + item.country_code.toLowerCase() + alias).includes(q);
+  };
+  const items = (test.enabled ? demoInventory().filter(matches) : [...(list.data ?? []), ...(supplier.data ?? []).filter(matches)]).filter(searchMatch);
 
   return (
     <div>
       <PageTitle title="Number store" sub="Pick a platform and country, then buy instantly." />
+      <input type="search" className={`${selectCls} mb-2 w-full`} placeholder="Search country..." aria-label="Search country..." value={search} onChange={(e) => setSearch(e.target.value)} />
       <div className="mb-5 flex flex-wrap gap-2">
         <select className={selectCls} value={platform} onChange={(e) => setPlatform(e.target.value)} aria-label="Platform">
           <option value="">All platforms</option>
