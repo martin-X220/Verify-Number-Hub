@@ -24,6 +24,7 @@ function AdminPage() {
   const wds = useQuery({ queryKey: ["admin", "wds"], enabled: ok, queryFn: async () => (await supabase.from("withdrawals").select("*").order("requested_at", { ascending: false }).limit(100)).data });
   const orders = useQuery({ queryKey: ["admin", "orders"], enabled: ok, queryFn: async () => (await supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(100)).data });
   const [n, setN] = useState({ phone: "", cc: "NG", platform: "WhatsApp", price: "" });
+  const [bulk, setBulk] = useState("");
 
   async function run(p: PromiseLike<{ error: unknown }>, msg: string) {
     const { error } = await p;
@@ -34,6 +35,17 @@ function AdminPage() {
     const selected = COUNTRIES.find(({ name }) => COUNTRY_CODES[name] === n.cc);
     if (!selected) return;
     await run(supabase.from("numbers_inventory").insert({ phone_number: fullPhoneNumber(selected.dial, n.phone), country_code: n.cc, platform: n.platform, price: Number(n.price) }), "Number added");
+  }
+  async function restock(e: FormEvent) {
+    e.preventDefault();
+    const selected = COUNTRIES.find(({ name }) => COUNTRY_CODES[name] === n.cc);
+    const price = Number(n.price);
+    if (!selected) return;
+    if (!n.platform || !(price > 0)) { toast.error("Set platform and price above first."); return; }
+    const phones = [...new Set(bulk.split(/[\s,;]+/).map((p) => p.replace(/\D/g, "")).filter(Boolean))];
+    if (!phones.length) { toast.error("Paste at least one number."); return; }
+    await run(supabase.from("numbers_inventory").insert(phones.map((p) => ({ phone_number: fullPhoneNumber(selected.dial, p), country_code: n.cc, platform: n.platform, price }))), `${phones.length} numbers restocked in ${selected.name}`);
+    setBulk("");
   }
 
   if (isLoading) return null;
@@ -58,6 +70,12 @@ function AdminPage() {
           <Input placeholder="Platform" required value={n.platform} onChange={(e) => setN({ ...n, platform: e.target.value })} />
           <Input placeholder="Price" type="number" required value={n.price} onChange={(e) => setN({ ...n, price: e.target.value })} />
           <Button variant="hero">Add</Button>
+        </form>
+        <form onSubmit={restock} className="mb-3 space-y-2 rounded-xl border border-border bg-card p-4">
+          <h3 className="text-sm font-semibold">Bulk restock</h3>
+          <p className="text-xs text-muted-foreground">Uses the country, platform and price above. Paste real numbers (local part, without the dial code) — one per line or separated by commas.</p>
+          <textarea aria-label="Numbers to restock" required rows={5} className="w-full rounded-lg border border-input bg-background p-3 font-mono text-sm" value={bulk} onChange={(e) => setBulk(e.target.value)} />
+          <Button variant="hero">Restock {COUNTRIES.find(({ name }) => COUNTRY_CODES[name] === n.cc)?.name}</Button>
         </form>
         <div className="overflow-x-auto rounded-xl border border-border"><table className="w-full text-sm"><tbody>
           {nums.data?.map((x) => (
