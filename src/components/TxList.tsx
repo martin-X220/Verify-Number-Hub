@@ -1,3 +1,5 @@
+import { Copy } from "lucide-react";
+import { toast } from "sonner";
 import { naira } from "@/lib/format";
 
 type Tx = { id: string; type: string; amount: number; balance_after: number; reference: string; created_at: string };
@@ -13,9 +15,15 @@ export function TxList({ txs, loading }: { txs?: Tx[] | null | undefined; loadin
           <li key={t.id} className="flex items-center justify-between gap-3 px-4 py-3">
             <div className="min-w-0">
               <p className="text-sm font-semibold capitalize">{t.type}</p>
-              <p className="truncate text-xs text-muted-foreground">{new Date(t.created_at).toLocaleString()} · {t.reference}</p>
+              <p className="text-xs text-muted-foreground">{new Date(t.created_at).toLocaleString()}</p>
+              <p className="flex items-start gap-1 text-xs text-muted-foreground">
+                <span className="break-all font-mono">{t.reference}</span>
+                <button type="button" aria-label="Copy reference" className="shrink-0 rounded p-0.5 hover:text-foreground" onClick={() => { navigator.clipboard.writeText(t.reference); toast.success("Reference copied"); }}>
+                  <Copy className="h-3.5 w-3.5" />
+                </button>
+              </p>
             </div>
-            <div className="text-right">
+            <div className="shrink-0 text-right">
               <p className={`text-sm font-bold ${credit ? "text-success" : "text-foreground"}`}>{credit ? "+" : "−"}{naira(t.amount)}</p>
               <p className="text-xs text-muted-foreground">Bal {naira(t.balance_after)}</p>
             </div>
