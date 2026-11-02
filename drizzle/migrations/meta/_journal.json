@@ -22,6 +22,13 @@
       "when": 1793578505794,
       "tag": "0002_cancel_after_20_seconds",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793578885695,
+      "tag": "0003_withdrawal_escrow_payouts",
+      "breakpoints": true
     }
   ]
 }

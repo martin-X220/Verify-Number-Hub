@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      bank_accounts: {
+        Row: {
+          account_name: string
+          account_number: string
+          bank_code: string
+          bank_name: string
+          user_id: string
+          verified_at: string
+        }
+        Insert: {
+          account_name: string
+          account_number: string
+          bank_code: string
+          bank_name: string
+          user_id: string
+          verified_at?: string
+        }
+        Update: {
+          account_name?: string
+          account_number?: string
+          bank_code?: string
+          bank_name?: string
+          user_id?: string
+          verified_at?: string
+        }
+        Relationships: []
+      }
       deposit_intents: {
         Row: {
           amount_minor: number
@@ -135,6 +162,21 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      platform_balances: {
+        Row: {
+          amount: number
+          key: string
+        }
+        Insert: {
+          amount?: number
+          key: string
+        }
+        Update: {
+          amount?: number
+          key?: string
+        }
+        Relationships: []
       }
       profiles: {
         Row: {
@@ -273,30 +315,42 @@ export type Database = {
           account_name: string
           account_number: string
           amount: number
+          bank_code: string | null
           bank_name: string
           id: string
+          payout_error: string | null
+          payout_status: string | null
           requested_at: string
           status: string
+          transfer_reference: string | null
           user_id: string
         }
         Insert: {
           account_name: string
           account_number: string
           amount: number
+          bank_code?: string | null
           bank_name: string
           id?: string
+          payout_error?: string | null
+          payout_status?: string | null
           requested_at?: string
           status?: string
+          transfer_reference?: string | null
           user_id: string
         }
         Update: {
           account_name?: string
           account_number?: string
           amount?: number
+          bank_code?: string | null
           bank_name?: string
           id?: string
+          payout_error?: string | null
+          payout_status?: string | null
           requested_at?: string
           status?: string
+          transfer_reference?: string | null
           user_id?: string
         }
         Relationships: []
@@ -347,6 +401,10 @@ export type Database = {
       }
       refund_supplier_purchase: { Args: { _id: string }; Returns: boolean }
       release_stale_locks: { Args: never; Returns: number }
+      request_verified_withdrawal: {
+        Args: { _amount: number }
+        Returns: string
+      }
       request_withdrawal: {
         Args: { _acct: string; _amount: number; _bank: string; _name: string }
         Returns: string
