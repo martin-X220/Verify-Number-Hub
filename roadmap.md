@@ -9,4 +9,6 @@
 - [x] Preserve Paystack initialization and add server verification and result messages; enforce the selected test mode.
 - [x] Verify signed-in country filtering and run all 8 relevant tests.
 - [ ] Verify successful Paystack checkout and wallet credit. Blocked: Paystack rejects the saved test credential as invalid.
-- [ ] Verify inventory phone entry through the admin screen. Blocked: the requesting account has no admin access; do not change permissions for testing.
+- [ ] Verify inventory phone entry through the admin screen. Blocked: the requesting account has no admin access; do not change permissions for testing.- [x] Wallet: max deposit ₦1,000,000 label + friendly message; copy icon for full payment references
+- [x] My Numbers: hide "Mark completed" until OTP arrives
+- [ ] Full Paystack test deposit: blocked by Paystack's human check for automated browsers; needs a manual run

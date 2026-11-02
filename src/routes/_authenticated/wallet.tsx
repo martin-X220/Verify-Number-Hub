@@ -46,6 +46,8 @@ function WalletPage() {
     queryFn: async () => (await supabase.from("wallet_transactions").select("*").order("created_at", { ascending: false }).limit(100)).data,
   });
 
+  const tooMuch = Number(amount) > 1_000_000;
+  const invalid = Number(amount) < 100 || tooMuch;
   async function pay(provider: "paystack" | "flutterwave") {
     setBusy(provider);
     try {
@@ -63,11 +65,12 @@ function WalletPage() {
       {busy === "verification" && <p role="status" className="flex items-center gap-2 text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Verifying payment…</p>}
       {verification && <p role="status" className={verification.success ? "text-success" : "text-destructive"}>{verification.message}</p>}
       <div className="rounded-2xl border border-border bg-card p-5">
-        <label className="text-sm text-muted-foreground">Amount (₦, min 100)</label>
-        <Input type="number" min={100} value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-2" />
+        <label className="text-sm text-muted-foreground">Amount (₦, min 100, max 1,000,000)</label>
+        <Input type="number" min={100} max={1000000} value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-2" />
+        {tooMuch && <p className="mt-1 text-xs text-muted-foreground">Max deposit is ₦1,000,000</p>}
         <div className="mt-4 flex flex-wrap gap-2">
-          <Button variant="hero" disabled={!!busy || Number(amount) < 100} onClick={() => pay("paystack")}>{busy === "paystack" && <Loader2 className="animate-spin" />} Pay with Paystack</Button>
-          <Button variant="success" disabled={!!busy || Number(amount) < 100} onClick={() => pay("flutterwave")}>{busy === "flutterwave" && <Loader2 className="animate-spin" />} Pay with Flutterwave</Button>
+          <Button variant="hero" disabled={!!busy || invalid} onClick={() => pay("paystack")}>{busy === "paystack" && <Loader2 className="animate-spin" />} Pay with Paystack</Button>
+          <Button variant="success" disabled={!!busy || invalid} onClick={() => pay("flutterwave")}>{busy === "flutterwave" && <Loader2 className="animate-spin" />} Pay with Flutterwave</Button>
         </div>
       </div>
       <TxList txs={txs.data} loading={txs.isLoading} />

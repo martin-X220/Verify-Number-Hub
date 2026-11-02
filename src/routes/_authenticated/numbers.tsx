@@ -99,7 +99,7 @@ function NumbersPage() {
                 </div>
                 <div className="mt-4 flex flex-wrap gap-2">
                   <Button size="sm" variant="secondary" onClick={() => { navigator.clipboard.writeText(o.phone_number); toast.success("Number copied"); }}><Copy /> Copy number</Button>
-                  <Button size="sm" variant="success" disabled={busy} onClick={() => act.mutate({ id: o.id, kind: "complete" })}><CheckCircle2 /> Mark completed</Button>
+                  {o.otp_code && <Button size="sm" variant="success" disabled={busy} onClick={() => act.mutate({ id: o.id, kind: "complete" })}><CheckCircle2 /> Mark completed</Button>}
                   <Button size="sm" variant="outline" disabled={!canCancel || busy} title={canCancel ? "" : "Available after 10 minutes without OTP"} onClick={() => act.mutate({ id: o.id, kind: "cancel" })}>
                     <RotateCcw /> Cancel & refund
                   </Button>
