@@ -15,6 +15,13 @@
       "when": 1793261994526,
       "tag": "0001_smsman_purchase_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793578505794,
+      "tag": "0002_cancel_after_20_seconds",
+      "breakpoints": true
     }
   ]
 }

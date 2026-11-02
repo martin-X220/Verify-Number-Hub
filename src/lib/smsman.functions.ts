@@ -77,7 +77,7 @@ export const cancelSupplierOrder = createServerFn({ method: "POST" }).middleware
     const { data: order } = await context.supabase.from("orders").select("otp_code, created_at, status").eq("id", data.orderId).maybeSingle();
     if (!order || order.status !== "active") throw new Error("Order is no longer active.");
     if (order.otp_code) throw new Error("OTP_ALREADY_RECEIVED");
-    if (Date.now() - Date.parse(order.created_at) < 600000) throw new Error("TOO_EARLY");
+    if (Date.now() - Date.parse(order.created_at) < 20000) throw new Error("TOO_EARLY");
     const { smsman } = await import("@/lib/smsman.server");
     const response = await smsman("set-status", { request_id: purchase.provider_request_id, status: "reject" });
     if (response["error_code"]) throw new Error("Supplier cancellation was not confirmed. Your wallet has not been refunded.");

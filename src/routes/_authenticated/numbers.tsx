@@ -23,7 +23,7 @@ function NumbersPage() {
   const cancelSupplier = useServerFn(cancelSupplierOrder);
   const qc = useQueryClient();
   const [now, setNow] = useState(Date.now());
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), test.enabled ? 100 : 15000); return () => clearInterval(t); }, [test.enabled]);
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), test.enabled ? 100 : 1000); return () => clearInterval(t); }, [test.enabled]);
 
   const orders = useQuery({
     queryKey: ["orders", "active"],
@@ -80,7 +80,7 @@ function NumbersPage() {
         <div className="grid gap-4 lg:grid-cols-2">
           {items.map((o) => {
             const mins = (now - new Date(o.created_at).getTime()) / 60000;
-            const canCancel = !o.otp_code && (test.enabled || mins >= 10);
+            const canCancel = !o.otp_code && (test.enabled || mins * 60 >= 20);
             const busy = act.isPending && act.variables?.id === o.id;
             return (
               <div key={o.id} className="rounded-2xl border border-border bg-card p-5">
@@ -100,9 +100,9 @@ function NumbersPage() {
                 <div className="mt-4 flex flex-wrap gap-2">
                   <Button size="sm" variant="secondary" onClick={() => { navigator.clipboard.writeText(o.phone_number); toast.success("Number copied"); }}><Copy /> Copy number</Button>
                   {o.otp_code && <Button size="sm" variant="success" disabled={busy} onClick={() => act.mutate({ id: o.id, kind: "complete" })}><CheckCircle2 /> Mark completed</Button>}
-                  <Button size="sm" variant="outline" disabled={!canCancel || busy} title={canCancel ? "" : "Available after 10 minutes without OTP"} onClick={() => act.mutate({ id: o.id, kind: "cancel" })}>
+                  {!o.otp_code && <Button size="sm" variant="outline" disabled={!canCancel || busy} title={canCancel ? "" : "Available 20 seconds after purchase"} onClick={() => act.mutate({ id: o.id, kind: "cancel" })}>
                     <RotateCcw /> Cancel & refund
-                  </Button>
+                  </Button>}
                 </div>
               </div>
             );
