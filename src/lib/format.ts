@@ -20,7 +20,7 @@ export function errMsg(e: unknown) {
   const m = (e as { message?: string })?.message ?? String(e);
   if (m.includes("NUMBER_TAKEN")) return "Sorry, this number was just sold, please pick another";
   if (m.includes("INSUFFICIENT_FUNDS")) return "Insufficient wallet balance. Please deposit first.";
-  if (m.includes("TOO_EARLY")) return "You can cancel only after 10 minutes without an OTP.";
+  if (m.includes("TOO_EARLY")) return "You can cancel 20 seconds after purchase if no OTP has arrived.";
   if (m.includes("OTP_ALREADY_RECEIVED")) return "An OTP was already received for this number.";
   if (m.includes("INVALID_ACCOUNT")) return "Account number must be 10 digits.";
   if (m.includes("FORBIDDEN")) return "You don't have permission for this.";
