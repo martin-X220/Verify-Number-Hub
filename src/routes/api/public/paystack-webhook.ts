@@ -16,6 +16,19 @@ export const Route = createFileRoute("/api/public/paystack-webhook")({
           return new Response("invalid signature", { status: 401 });
         }
         const evt = JSON.parse(body) as { event: string; data?: { reference?: string } };
+        if (evt.event.startsWith("transfer.") && evt.data?.reference?.startsWith("WDRPAY_")) {
+          // Re-check the transfer with Paystack before updating payout status
+          const tv = await fetch(`https://api.paystack.co/transfer/verify/${encodeURIComponent(evt.data.reference)}`, { headers: { Authorization: `Bearer ${key}` } });
+          const tj = (await tv.json().catch(() => ({}))) as { status?: boolean; data?: { status?: string; reference?: string } };
+          if (!tv.ok || !tj.status || tj.data?.reference !== evt.data.reference) return new Response("not verified", { status: 400 });
+          const st = tj.data?.status;
+          const payout = st === "success" ? "paid" : st === "failed" || st === "reversed" ? "failed" : null;
+          if (payout) {
+            const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+            await supabaseAdmin.from("withdrawals").update({ payout_status: payout, payout_error: payout === "failed" ? `Transfer ${st}` : null }).eq("transfer_reference", evt.data.reference).eq("status", "approved");
+          }
+          return new Response("ok");
+        }
         if (evt.event !== "charge.success" || !evt.data?.reference) return new Response("ignored");
 
         // Re-verify with Paystack before crediting
