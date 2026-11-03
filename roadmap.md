@@ -12,3 +12,5 @@
 - [ ] Verify inventory phone entry through the admin screen. Blocked: the requesting account has no admin access; do not change permissions for testing.- [x] Wallet: max deposit ₦1,000,000 label + friendly message; copy icon for full payment references
 - [x] My Numbers: hide "Mark completed" until OTP arrives
 - [ ] Full Paystack test deposit: blocked by Paystack's human check for automated browsers; needs a manual run
+- [x] Withdrawals: escrow, verified bank, 1M limit, Paystack auto-payout with retry
+- [ ] Number sales credit admin balance (with admin history), Revenue = sales; backfill past orders
