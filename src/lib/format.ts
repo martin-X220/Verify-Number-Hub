@@ -23,6 +23,10 @@ export function errMsg(e: unknown) {
   if (m.includes("TOO_EARLY")) return "You can cancel 20 seconds after purchase if no OTP has arrived.";
   if (m.includes("OTP_ALREADY_RECEIVED")) return "An OTP was already received for this number.";
   if (m.includes("INVALID_ACCOUNT")) return "Account number must be 10 digits.";
+  if (m.includes("MAX_WITHDRAWAL")) return "Max withdrawal is ₦1,000,000";
+  if (m.includes("MIN_WITHDRAWAL")) return "Minimum withdrawal is ₦100";
+  if (m.includes("BANK_NOT_VERIFIED")) return "Please verify your bank account first.";
+  if (m.includes("NOT_PENDING")) return "This withdrawal was already reviewed.";
   if (m.includes("FORBIDDEN")) return "You don't have permission for this.";
   return m;
 }

@@ -29,6 +29,13 @@
       "when": 1793578885695,
       "tag": "0003_withdrawal_escrow_payouts",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793664527425,
+      "tag": "0004_admin_sales_ledger",
+      "breakpoints": true
     }
   ]
 }

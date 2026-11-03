@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_ledger: {
+        Row: {
+          amount: number
+          balance_after: number
+          created_at: string
+          id: string
+          order_id: string | null
+          reference: string
+          type: string
+        }
+        Insert: {
+          amount: number
+          balance_after: number
+          created_at?: string
+          id?: string
+          order_id?: string | null
+          reference: string
+          type: string
+        }
+        Update: {
+          amount?: number
+          balance_after?: number
+          created_at?: string
+          id?: string
+          order_id?: string | null
+          reference?: string
+          type?: string
+        }
+        Relationships: []
+      }
       bank_accounts: {
         Row: {
           account_name: string
@@ -360,6 +390,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      _admin_ledger_post: {
+        Args: {
+          _amount: number
+          _order: string
+          _reference: string
+          _type: string
+        }
+        Returns: undefined
+      }
       _refund_order: { Args: { _order_id: string }; Returns: undefined }
       admin_refund_order: { Args: { _order_id: string }; Returns: undefined }
       admin_review_withdrawal: {
