@@ -13,4 +13,4 @@
 - [x] My Numbers: hide "Mark completed" until OTP arrives
 - [ ] Full Paystack test deposit: blocked by Paystack's human check for automated browsers; needs a manual run
 - [x] Withdrawals: escrow, verified bank, 1M limit, Paystack auto-payout with retry
-- [ ] Number sales credit admin balance (with admin history), Revenue = sales; backfill past orders
+- [x] Number sales credit admin balance (with admin history), Revenue = sales; backfill past orders

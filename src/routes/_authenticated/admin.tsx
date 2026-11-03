@@ -27,6 +27,7 @@ function AdminPage() {
   const orders = useQuery({ queryKey: ["admin", "orders"], enabled: ok, queryFn: async () => (await supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(100)).data });
   const [n, setN] = useState({ phone: "", cc: "NG", platform: "WhatsApp", price: "" });
   const [bulk, setBulk] = useState("");
+  const ledger = useQuery({ queryKey: ["admin", "ledger"], enabled: ok, queryFn: async () => (await supabase.from("admin_ledger").select("*").order("created_at", { ascending: false }).limit(50)).data });
   const approveFn = useServerFn(approveWithdrawal);
   const retryFn = useServerFn(retryPayout);
   const [paying, setPaying] = useState<string | null>(null);
@@ -68,8 +69,8 @@ function AdminPage() {
   return (
     <div className="space-y-8">
       <PageTitle title="Admin" />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {[["Users", stats.data?.["total_users"]], ["Revenue", naira(stats.data?.["total_revenue"])], ["Available", stats.data?.["available_numbers"]], ["Pending payouts", stats.data?.["pending_withdrawals"]]].map(([l, v]) => (
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+        {[["Users", stats.data?.["total_users"]], ["Revenue", naira(stats.data?.["total_revenue"])], ["Admin Bal", naira(stats.data?.["admin_balance"])], ["Available", stats.data?.["available_numbers"]], ["Pending payouts", stats.data?.["pending_withdrawals"]]].map(([l, v]) => (
           <div key={String(l)} className="rounded-xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">{l}</p><p className="text-xl font-bold">{v ?? "–"}</p></div>
         ))}
       </div>
@@ -115,6 +116,17 @@ function AdminPage() {
             </span>}
             {w.status === "approved" && w.payout_status === "failed" && <Button size="sm" variant="outline" disabled={paying === w.id} onClick={() => pay(w.id, true)}>Retry payout</Button>}
           </div>);})}</div>
+      </section>
+
+      <section>
+        <h2 className="mb-3 font-semibold">Admin wallet history</h2>
+        <ul className="divide-y divide-border rounded-xl border border-border bg-card">{ledger.data?.map((l) => (
+          <li key={l.id} className="flex justify-between gap-2 px-4 py-3 text-sm">
+            <span><b>{l.type === "sale" ? "Number sale" : "Sale refunded"}</b> <span className="text-xs text-muted-foreground">{new Date(l.created_at).toLocaleString()}</span></span>
+            <span className="text-right"><b className={Number(l.amount) >= 0 ? "text-success" : ""}>{Number(l.amount) >= 0 ? "+" : "−"}{naira(Math.abs(Number(l.amount)))}</b> <span className="block text-xs text-muted-foreground">Bal {naira(l.balance_after)}</span></span>
+          </li>))}
+          {!ledger.data?.length && <li className="p-6 text-center text-sm text-muted-foreground">No sales yet.</li>}
+        </ul>
       </section>
 
       <section>
