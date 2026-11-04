@@ -71,11 +71,11 @@ function StorePage() {
       <PageTitle title="Number store" sub="Pick a platform and country, then buy instantly." />
       <input type="search" className={`${selectCls} mb-2 w-full`} placeholder="Search country..." aria-label="Search country..." value={search} onChange={(e) => setSearch(e.target.value)} />
       <div className="mb-5 flex flex-wrap gap-2">
-        <select className={selectCls} value={platform} onChange={(e) => setPlatform(e.target.value)} aria-label="Platform">
+        <select className={`${selectCls} min-w-0 max-w-full`} value={platform} onChange={(e) => setPlatform(e.target.value)} aria-label="Platform">
           <option value="">All platforms</option>
           {PLATFORMS.map((p) => <option key={p}>{p}</option>)}
         </select>
-        <select className={selectCls} value={country} onChange={(e) => setCountry(e.target.value)} aria-label="Country">
+        <select className={`${selectCls} min-w-0 max-w-full flex-1`} value={country} onChange={(e) => setCountry(e.target.value)} aria-label="Country">
           <option value="">All countries</option>
           {COUNTRY_LIST.map(({ name, dial }) => <option key={name} value={COUNTRY_CODES[name]}>{name} ({dial})</option>)}
         </select>
