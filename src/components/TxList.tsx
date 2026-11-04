@@ -12,20 +12,20 @@ export function TxList({ txs, loading }: { txs?: Tx[] | null | undefined; loadin
       {txs.map((t) => {
         const credit = t.type === "deposit" || t.type === "refund";
         return (
-          <li key={t.id} className="flex items-center justify-between gap-3 px-4 py-3">
-            <div className="min-w-0">
+          <li key={t.id} className="flex items-center justify-between gap-3 px-3 py-3 sm:px-4">
+            <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold capitalize">{t.type}</p>
               <p className="text-xs text-muted-foreground">{new Date(t.created_at).toLocaleString()}</p>
-              <p className="flex items-start gap-1 text-xs text-muted-foreground">
-                <span className="break-all font-mono">{t.reference}</span>
+              <p className="flex min-w-0 items-start gap-1 text-xs text-muted-foreground">
+                <span className="min-w-0 break-all font-mono">{t.reference}</span>
                 <button type="button" aria-label="Copy reference" className="shrink-0 rounded p-0.5 hover:text-foreground" onClick={() => { navigator.clipboard.writeText(t.reference); toast.success("Reference copied"); }}>
                   <Copy className="h-3.5 w-3.5" />
                 </button>
               </p>
             </div>
             <div className="shrink-0 text-right">
-              <p className={`text-sm font-bold ${credit ? "text-success" : "text-foreground"}`}>{credit ? "+" : "−"}{naira(t.amount)}</p>
-              <p className="text-xs text-muted-foreground">Bal {naira(t.balance_after)}</p>
+              <p className={`whitespace-nowrap text-sm font-bold ${credit ? "text-success" : "text-foreground"}`}>{credit ? "+" : "−"}{naira(t.amount)}</p>
+              <p className="whitespace-nowrap text-xs text-muted-foreground">Bal {naira(t.balance_after)}</p>
             </div>
           </li>
         );
