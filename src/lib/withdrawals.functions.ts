@@ -37,7 +37,7 @@ export const verifyBankAccount = createServerFn({ method: "POST" }).middleware([
   .handler(async ({ data, context }) => {
     const r = await paystack(`/bank/resolve?account_number=${data.accountNumber}&bank_code=${encodeURIComponent(data.bankCode)}`);
     const resolved = (r.data as { account_name?: string } | undefined)?.account_name;
-    if (!r.ok || !resolved) throw new Error("We couldn't verify this account. Check the bank and account number.");
+    if (!r.ok || !resolved) throw new Error(r.message || "We couldn't verify this account. Check the bank and account number.");
     if (!namesMatch(data.accountName, resolved)) throw new Error(`Name does not match the bank record (${resolved}).`);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("bank_accounts").upsert({ user_id: context.userId, bank_name: data.bankName, bank_code: data.bankCode, account_number: data.accountNumber, account_name: resolved, verified_at: new Date().toISOString() });
@@ -49,8 +49,9 @@ async function payout(withdrawalId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: w } = await supabaseAdmin.from("withdrawals").select("*").eq("id", withdrawalId).maybeSingle();
   if (!w || w.status !== "approved" || !w.bank_code) throw new Error("Withdrawal is not ready for payout.");
+  // Paystack definitively rejected the payout: mark failed and refund the user in one DB transaction.
   const fail = async (msg: string) => {
-    await supabaseAdmin.from("withdrawals").update({ payout_status: "failed", payout_error: msg }).eq("id", w.id);
+    await supabaseAdmin.rpc("fail_withdrawal_payout", { _id: w.id, _error: msg });
     return { payoutStatus: "failed", message: msg };
   };
   const rec = await paystack("/transferrecipient", { method: "POST", body: { type: "nuban", name: w.account_name, account_number: w.account_number, bank_code: w.bank_code, currency: "NGN" } });
@@ -61,8 +62,9 @@ async function payout(withdrawalId: string) {
   const tr = await paystack("/transfer", { method: "POST", body: { source: "balance", amount: Math.round(Number(w.amount) * 100), recipient, reference, reason: "VerifyNumber Hub withdrawal" } });
   const status = (tr.data as { status?: string } | undefined)?.status;
   if (!tr.ok) return fail(tr.message);
-  const payoutStatus = status === "success" ? "paid" : status === "failed" || status === "reversed" ? "failed" : "processing";
-  await supabaseAdmin.from("withdrawals").update({ payout_status: payoutStatus, payout_error: payoutStatus === "failed" ? tr.message : null }).eq("id", w.id);
+  if (status === "failed" || status === "reversed") return fail(tr.message);
+  const payoutStatus = status === "success" ? "paid" : "processing";
+  await supabaseAdmin.from("withdrawals").update({ payout_status: payoutStatus, payout_error: null }).eq("id", w.id);
   return { payoutStatus, message: tr.message };
 }
 
@@ -85,3 +87,45 @@ export const retryPayout = createServerFn({ method: "POST" }).middleware([requir
     if (!w || w.status !== "approved" || w.payout_status !== "failed") throw new Error("Only failed payouts can be retried.");
     return payout(data.id);
   });
+
+export const STARTER_PAYOUT_ERROR = "cannot initiate third party payouts as a starter business";
+export function isStarterPayoutError(msg: string | null | undefined) {
+  return !!msg && msg.toLowerCase().includes(STARTER_PAYOUT_ERROR);
+}
+
+const UserInput = z.object({ id: z.string().uuid() });
+async function requireAdmin(context: { supabase: { rpc: (...a: never[]) => unknown }; userId: string }) {
+  const { data } = await (context.supabase as unknown as { rpc: (n: string, a: object) => Promise<{ data: unknown }> }).rpc("has_role", { _user_id: context.userId, _role: "admin" });
+  if (!data) throw new Error("FORBIDDEN");
+}
+async function wipeUser(id: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  for (const t of ["support_chats", "wallet_transactions", "orders", "withdrawals", "bank_accounts", "deposit_intents", "supplier_purchases"] as const)
+    await supabaseAdmin.from(t).delete().eq("user_id", id);
+  const { error } = await supabaseAdmin.auth.admin.deleteUser(id);
+  if (error) throw new Error("Could not delete account.");
+}
+
+export const adminDeleteUser = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string }) => UserInput.parse(d))
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    if (data.id === context.userId) throw new Error("You can't delete your own admin account here.");
+    await wipeUser(data.id);
+    return { ok: true };
+  });
+
+export const adminSetSuspended = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string; suspended: boolean }) => z.object({ id: z.string().uuid(), suspended: z.boolean() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    if (data.id === context.userId) throw new Error("You can't suspend yourself.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(data.id, { ban_duration: data.suspended ? "876000h" : "none" });
+    if (error) throw new Error("Could not update account access.");
+    await supabaseAdmin.from("profiles").update({ suspended: data.suspended }).eq("id", data.id);
+    return { ok: true };
+  });
+
+export const deleteMyAccount = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => { await wipeUser(context.userId); return { ok: true }; });
