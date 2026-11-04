@@ -25,7 +25,11 @@ export const Route = createFileRoute("/api/public/paystack-webhook")({
           const payout = st === "success" ? "paid" : st === "failed" || st === "reversed" ? "failed" : null;
           if (payout) {
             const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-            await supabaseAdmin.from("withdrawals").update({ payout_status: payout, payout_error: payout === "failed" ? `Transfer ${st}` : null }).eq("transfer_reference", evt.data.reference).eq("status", "approved");
+            if (payout === "paid") await supabaseAdmin.from("withdrawals").update({ payout_status: "paid", payout_error: null }).eq("transfer_reference", evt.data.reference).eq("status", "approved");
+            else {
+              const { data: wd } = await supabaseAdmin.from("withdrawals").select("id").eq("transfer_reference", evt.data.reference).eq("status", "approved").maybeSingle();
+              if (wd) await supabaseAdmin.rpc("fail_withdrawal_payout", { _id: wd.id, _error: `Transfer ${st}` });
+            }
           }
           return new Response("ok");
         }
