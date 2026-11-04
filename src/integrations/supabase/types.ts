@@ -214,6 +214,9 @@ export type Database = {
           email: string | null
           full_name: string | null
           id: string
+          notifications_enabled: boolean
+          phone: string | null
+          suspended: boolean
           wallet_balance: number
         }
         Insert: {
@@ -221,6 +224,9 @@ export type Database = {
           email?: string | null
           full_name?: string | null
           id: string
+          notifications_enabled?: boolean
+          phone?: string | null
+          suspended?: boolean
           wallet_balance?: number
         }
         Update: {
@@ -228,6 +234,9 @@ export type Database = {
           email?: string | null
           full_name?: string | null
           id?: string
+          notifications_enabled?: boolean
+          phone?: string | null
+          suspended?: boolean
           wallet_balance?: number
         }
         Relationships: []
@@ -274,6 +283,7 @@ export type Database = {
           id: string
           message: string
           sender: string
+          sender_name: string | null
           user_id: string
         }
         Insert: {
@@ -281,6 +291,7 @@ export type Database = {
           id?: string
           message: string
           sender: string
+          sender_name?: string | null
           user_id: string
         }
         Update: {
@@ -288,6 +299,7 @@ export type Database = {
           id?: string
           message?: string
           sender?: string
+          sender_name?: string | null
           user_id?: string
         }
         Relationships: []
@@ -400,6 +412,19 @@ export type Database = {
         Returns: undefined
       }
       _refund_order: { Args: { _order_id: string }; Returns: undefined }
+      admin_list_users: {
+        Args: never
+        Returns: {
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          numbers_owned: number
+          phone: string
+          suspended: boolean
+          wallet_balance: number
+        }[]
+      }
       admin_refund_order: { Args: { _order_id: string }; Returns: undefined }
       admin_review_withdrawal: {
         Args: { _approve: boolean; _id: string }
@@ -410,11 +435,26 @@ export type Database = {
         Returns: undefined
       }
       admin_stats: { Args: never; Returns: Json }
+      admin_support_inbox: {
+        Args: never
+        Returns: {
+          email: string
+          last_at: string
+          last_message: string
+          last_sender: string
+          name: string
+          user_id: string
+        }[]
+      }
       buy_number: { Args: { _number_id: string }; Returns: string }
       cancel_order: { Args: { _order_id: string }; Returns: undefined }
       complete_order: { Args: { _order_id: string }; Returns: undefined }
       credit_deposit: {
         Args: { _amount: number; _reference: string; _user_id: string }
+        Returns: boolean
+      }
+      fail_withdrawal_payout: {
+        Args: { _error: string; _id: string }
         Returns: boolean
       }
       fulfill_supplier_purchase: {
