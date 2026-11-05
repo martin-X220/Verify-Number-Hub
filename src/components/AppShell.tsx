@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import { toast } from "sonner";
 import { LayoutDashboard, Store, Smartphone, Wallet, ArrowUpFromLine, MessageCircle, Shield, LogOut, Settings } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAccount } from "@/hooks/use-account";
@@ -37,6 +38,10 @@ function ShellContent({ children }: { children: ReactNode }) {
   const test = useTestMode();
   const qc = useQueryClient();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (data?.profile?.suspended) { toast.error("Your account has been suspended. Contact support."); void signOut(); }
+  }, [data?.profile?.suspended]);
 
   async function signOut() {
     await qc.cancelQueries();

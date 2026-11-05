@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -10,7 +10,8 @@ import { PageTitle } from "@/components/AppShell";
 import { errMsg, naira } from "@/lib/format";
 import { COUNTRIES, COUNTRY_CODES, fullPhoneNumber } from "@/data/countries";
 import { useServerFn } from "@tanstack/react-start";
-import { approveWithdrawal, retryPayout } from "@/lib/withdrawals.functions";
+import { approveWithdrawal, isStarterPayoutError, retryPayout } from "@/lib/withdrawals.functions";
+import { PLATFORMS } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [{ title: "Admin — VerifyNumber Hub" }, { name: "description", content: "Admin console." }, { property: "og:title", content: "Admin — VerifyNumber Hub" }, { property: "og:description", content: "Admin console." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -27,6 +28,7 @@ function AdminPage() {
   const orders = useQuery({ queryKey: ["admin", "orders"], enabled: ok, queryFn: async () => (await supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(100)).data });
   const [n, setN] = useState({ phone: "", cc: "NG", platform: "WhatsApp", price: "" });
   const [bulk, setBulk] = useState("");
+  const [edit, setEdit] = useState<{ id: string; phone: string; platform: string; price: string; status: string } | null>(null);
   const ledger = useQuery({ queryKey: ["admin", "ledger"], enabled: ok, queryFn: async () => (await supabase.from("admin_ledger").select("*").order("created_at", { ascending: false }).limit(50)).data });
   const approveFn = useServerFn(approveWithdrawal);
   const retryFn = useServerFn(retryPayout);
@@ -36,7 +38,7 @@ function AdminPage() {
     setPaying(id);
     try {
       const r = retry ? await retryFn({ data: { id } }) : await approveFn({ data: { id } });
-      if (r.payoutStatus === "failed") toast.error(`Approved — payout failed: ${r.message}`); else toast.success(r.payoutStatus === "paid" ? "Approved and paid" : "Approved — payout processing");
+      if (r.payoutStatus === "failed") toast.error(`Payout failed and user refunded: ${r.message}`); else toast.success(r.payoutStatus === "paid" ? "Approved and paid" : "Approved — payout processing");
     } catch (e) { toast.error(errMsg(e)); }
     setPaying(null); qc.invalidateQueries({ queryKey: ["admin"] });
   }
@@ -69,9 +71,12 @@ function AdminPage() {
   return (
     <div className="space-y-8">
       <PageTitle title="Admin" />
+      <div className="flex flex-wrap gap-2"><Link to="/admin/users"><Button variant="outline" size="sm">User management</Button></Link><Link to="/admin/support"><Button variant="outline" size="sm">Support inbox</Button></Link></div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         {[["Users", stats.data?.["total_users"]], ["Revenue", naira(stats.data?.["total_revenue"])], ["Admin Bal", naira(stats.data?.["admin_balance"])], ["Available", stats.data?.["available_numbers"]], ["Pending payouts", stats.data?.["pending_withdrawals"]]].map(([l, v]) => (
-          <div key={String(l)} className="rounded-xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">{l}</p><p className="text-xl font-bold">{v ?? "–"}</p></div>
+          l === "Users"
+            ? <Link key="users" to="/admin/users" className="rounded-xl border border-border bg-card p-4 hover:border-primary"><p className="text-xs text-muted-foreground">Users · manage</p><p className="text-xl font-bold">{v ?? "–"}</p></Link>
+            : <div key={String(l)} className="min-w-0 rounded-xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">{l}</p><p className="truncate text-xl font-bold">{v ?? "–"}</p></div>
         ))}
       </div>
 
@@ -92,29 +97,42 @@ function AdminPage() {
           <textarea aria-label="Numbers to restock" required rows={5} className="w-full rounded-lg border border-input bg-background p-3 font-mono text-sm" value={bulk} onChange={(e) => setBulk(e.target.value)} />
           <Button variant="hero">Restock {COUNTRIES.find(({ name }) => COUNTRY_CODES[name] === n.cc)?.name}</Button>
         </form>
-        <div className="overflow-x-auto rounded-xl border border-border"><table className="w-full text-sm"><tbody>
-          {nums.data?.map((x) => (
-            <tr key={x.id} className="border-b border-border">
-              <td className="p-2 font-mono">{x.phone_number}</td><td className="p-2">{x.platform}</td><td className="p-2">{naira(x.price)}</td>
-              <td className="p-2"><select className="rounded bg-card p-1" value={x.status} onChange={(e) => run(supabase.from("numbers_inventory").update({ status: e.target.value }).eq("id", x.id), "Status updated")}>
-                {["available", "locked", "sold", "expired"].map((s) => <option key={s}>{s}</option>)}</select></td>
-            </tr>))}
-        </tbody></table></div>
+        <div className="space-y-2">
+          {nums.data?.map((x) => edit?.id === x.id ? (
+            <form key={x.id} className="grid gap-2 rounded-xl border border-primary bg-card p-3 sm:grid-cols-5" onSubmit={async (e) => { e.preventDefault(); await run(supabase.from("numbers_inventory").update({ phone_number: edit.phone.trim(), platform: edit.platform, price: Number(edit.price), status: edit.status }).eq("id", x.id), "Number updated"); setEdit(null); }}>
+              <Input aria-label="Phone" required value={edit.phone} onChange={(e) => setEdit({ ...edit, phone: e.target.value })} />
+              <select aria-label="Platform" className="h-10 rounded-lg border border-input bg-card px-3 text-sm" value={edit.platform} onChange={(e) => setEdit({ ...edit, platform: e.target.value })}>
+                {[...new Set([edit.platform, ...PLATFORMS])].map((p) => <option key={p}>{p}</option>)}</select>
+              <Input aria-label="Price" type="number" min={1} required value={edit.price} onChange={(e) => setEdit({ ...edit, price: e.target.value })} />
+              <select aria-label="Status" className="h-10 rounded-lg border border-input bg-card px-3 text-sm" value={edit.status} onChange={(e) => setEdit({ ...edit, status: e.target.value })}>
+                {["available", "sold"].map((s) => <option key={s}>{s}</option>)}</select>
+              <span className="flex gap-2"><Button size="sm" variant="hero">Save</Button><Button size="sm" type="button" variant="outline" onClick={() => setEdit(null)}>Cancel</Button></span>
+            </form>
+          ) : (
+            <div key={x.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card p-3 text-sm">
+              <span className="min-w-0"><b className="block break-all font-mono">{x.phone_number}</b><span className="text-xs text-muted-foreground">{x.platform} · {naira(x.price)} · {x.status}</span></span>
+              <span className="flex shrink-0 gap-2">
+                <Button size="sm" variant="outline" onClick={() => setEdit({ id: x.id, phone: x.phone_number, platform: x.platform, price: String(x.price), status: x.status === "sold" ? "sold" : "available" })}>Edit</Button>
+                <Button size="sm" variant="destructive" onClick={() => { if (confirm(`Delete ${x.phone_number} permanently?`)) void run(supabase.from("numbers_inventory").delete().eq("id", x.id), "Number deleted"); }}>Delete</Button>
+              </span>
+            </div>))}
+        </div>
       </section>
 
       <section>
         <h2 className="mb-3 font-semibold">Withdrawals</h2>
         <p className="mb-3 text-sm text-muted-foreground">Held for pending: {naira(balances.data?.["held"])} · Platform balance: {naira(balances.data?.["admin"])}</p>
         <div className="space-y-2">{wds.data?.map((w) => {
-          const payout = w.status !== "approved" ? "" : w.payout_status === "paid" ? "Paid" : w.payout_status === "failed" ? "approved - payout failed" : "payout processing";
+          const payout = w.status === "failed" ? "Failed (refunded)" : w.status !== "approved" ? "" : w.payout_status === "paid" ? "Paid" : w.payout_status === "failed" ? "approved - payout failed" : "payout processing";
+          const starter = isStarterPayoutError(w.payout_error);
           return (
           <div key={w.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card p-3 text-sm">
-            <span>{w.account_name} · {w.bank_name} {w.account_number} · {naira(w.amount)} · <b>{payout || w.status}</b>{w.payout_error && <span className="block text-xs text-destructive">{w.payout_error}</span>}</span>
+            <span>{w.account_name} · {w.bank_name} {w.account_number} · {naira(w.amount)} · <b>{payout || w.status}</b>{w.payout_error && <span className="block text-xs text-destructive">{w.payout_error}</span>}{starter && <span className="block text-xs font-semibold text-warning">Upgrade Paystack from Starter to Business to enable payouts.</span>}</span>
             {w.status === "pending" && <span className="flex gap-2">
               <Button size="sm" variant="success" disabled={paying === w.id} onClick={() => pay(w.id, false)}>Approve</Button>
               <Button size="sm" variant="destructive" disabled={paying === w.id} onClick={() => run(supabase.rpc("admin_review_withdrawal", { _id: w.id, _approve: false }), "Rejected & refunded")}>Reject</Button>
             </span>}
-            {w.status === "approved" && w.payout_status === "failed" && <Button size="sm" variant="outline" disabled={paying === w.id} onClick={() => pay(w.id, true)}>Retry payout</Button>}
+            {w.status === "approved" && w.payout_status === "failed" && !starter && <Button size="sm" variant="outline" disabled={paying === w.id} onClick={() => pay(w.id, true)}>Retry payout</Button>}
           </div>);})}</div>
       </section>
 
