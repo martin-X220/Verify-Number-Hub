@@ -14,3 +14,8 @@
 - [ ] Full Paystack test deposit: blocked by Paystack's human check for automated browsers; needs a manual run
 - [x] Withdrawals: escrow, verified bank, 1M limit, Paystack auto-payout with retry
 - [x] Number sales credit admin balance (with admin history), Revenue = sales; backfill past orders
+- [x] Support: stored messages, AI quick replies, quick buttons, admin inbox
+- [x] Settings page with profile, legal pages, notifications, logout, delete account
+- [x] Admin user management (search, suspend, delete)
+- [x] Admin number edit/delete
+- [x] Withdraw mobile fixes; failed payouts refund + Starter note
