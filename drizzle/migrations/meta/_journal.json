@@ -50,6 +50,13 @@
       "when": 1793923475608,
       "tag": "0006_admin_withdrawals_and_breakdown",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1793923781936,
+      "tag": "0007_support_ai_sender",
+      "breakpoints": true
     }
   ]
 }
