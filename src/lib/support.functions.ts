@@ -22,9 +22,11 @@ export const sendSupportMessage = createServerFn({ method: "POST" })
       const answer = (await call.result.text).trim();
       if (!answer) return { ai: false };
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      await supabaseAdmin.from("support_chats").insert({ user_id: context.userId, message: answer, sender: "ai", sender_name: "AI assistant" });
+      const { error: aiErr } = await supabaseAdmin.from("support_chats").insert({ user_id: context.userId, message: answer, sender: "ai", sender_name: "AI assistant" });
+      if (aiErr) console.error("support ai insert failed", aiErr.message);
       return { ai: true };
-    } catch {
+    } catch (e) {
+      console.error("support ai reply failed", (e as { responseBody?: string; message?: string }).responseBody ?? (e as Error).message);
       return { ai: false };
     }
   });
