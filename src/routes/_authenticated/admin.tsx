@@ -97,17 +97,17 @@ function AdminPage() {
         {[["Users", stats.data?.["total_users"]], ["Revenue", naira(stats.data?.["total_revenue"])], ["Admin Bal", naira(stats.data?.["admin_balance"])], ["Available", stats.data?.["available_numbers"]], ["Pending payouts", stats.data?.["pending_withdrawals"]]].map(([l, v]) => (
           l === "Users"
             ? <Link key="users" to="/admin/users" className="rounded-xl border border-border bg-card p-4 hover:border-primary"><p className="text-xs text-muted-foreground">Users · manage</p><p className="text-xl font-bold">{v ?? "–"}</p></Link>
-            : <div key={String(l)} className="min-w-0 rounded-xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">{l}</p><p className="truncate text-xl font-bold">{v ?? "–"}</p></div>
+            : <div key={String(l)} className="min-w-0 rounded-xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">{l}</p><p className="break-words text-lg font-bold sm:text-xl">{v ?? "–"}</p></div>
         ))}
       </div>
 
       <section className="min-w-0 rounded-2xl border border-border bg-card p-4 sm:p-5">
         <h2 className="mb-2 font-semibold">Admin Bal breakdown</h2>
         <ul className="space-y-1 text-sm">
-          <li className="flex justify-between gap-2"><span>Revenue from number sales</span><b>+{naira(bd?.["sales"])}</b></li>
-          <li className="flex justify-between gap-2"><span>Total deposits from users</span><b>+{naira(bd?.["deposits"])}</b></li>
-          <li className="flex justify-between gap-2"><span>Total user withdrawals</span><b>−{naira(bd?.["user_withdrawals"])}</b></li>
-          <li className="flex justify-between gap-2"><span>Admin withdrawals</span><b>−{naira(bd?.["admin_withdrawals"])}</b></li>
+          <li className="flex justify-between gap-2"><span>Revenue from number sales</span><b className="whitespace-nowrap">+{naira(bd?.["sales"])}</b></li>
+          <li className="flex justify-between gap-2"><span>Total deposits from users</span><b className="whitespace-nowrap">+{naira(bd?.["deposits"])}</b></li>
+          <li className="flex justify-between gap-2"><span>Total user withdrawals</span><b className="whitespace-nowrap">−{naira(bd?.["user_withdrawals"])}</b></li>
+          <li className="flex justify-between gap-2"><span>Admin withdrawals</span><b className="whitespace-nowrap">−{naira(bd?.["admin_withdrawals"])}</b></li>
           <li className="flex justify-between gap-2 border-t border-border pt-1"><span>Total</span><b>{naira(bdTotal)}</b></li>
         </ul>
         <p className="mt-2 text-xs text-muted-foreground">Admin Bal (ledger): {naira(stats.data?.["admin_balance"])}</p>
