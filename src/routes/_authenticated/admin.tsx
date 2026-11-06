@@ -10,7 +10,8 @@ import { PageTitle } from "@/components/AppShell";
 import { errMsg, naira } from "@/lib/format";
 import { COUNTRIES, COUNTRY_CODES, fullPhoneNumber } from "@/data/countries";
 import { useServerFn } from "@tanstack/react-start";
-import { approveWithdrawal, isStarterPayoutError, retryPayout } from "@/lib/withdrawals.functions";
+import { BankSelect } from "@/components/BankSelect";
+import { adminWithdraw, approveWithdrawal, getPaystackSettlement, isStarterPayoutError, listBanks, retryPayout } from "@/lib/withdrawals.functions";
 import { PLATFORMS } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -32,6 +33,26 @@ function AdminPage() {
   const ledger = useQuery({ queryKey: ["admin", "ledger"], enabled: ok, queryFn: async () => (await supabase.from("admin_ledger").select("*").order("created_at", { ascending: false }).limit(50)).data });
   const approveFn = useServerFn(approveWithdrawal);
   const retryFn = useServerFn(retryPayout);
+  const settleFn = useServerFn(getPaystackSettlement);
+  const banksFn = useServerFn(listBanks);
+  const admWdFn = useServerFn(adminWithdraw);
+  const settle = useQuery({ queryKey: ["admin", "settlement"], enabled: ok, queryFn: () => settleFn() });
+  const breakdown = useQuery({ queryKey: ["admin", "breakdown"], enabled: ok, queryFn: async () => (await supabase.rpc("admin_balance_breakdown")).data as Record<string, number> | null });
+  const [aw, setAw] = useState<{ open: boolean; amount: string; code: string; acct: string; busy: boolean }>({ open: false, amount: "", code: "", acct: "", busy: false });
+  const banks = useQuery({ queryKey: ["banks"], enabled: ok && aw.open, queryFn: () => banksFn(), staleTime: Infinity });
+  async function adminWd(e: FormEvent) {
+    e.preventDefault();
+    if (!aw.code) return void toast.error("Select a bank.");
+    setAw({ ...aw, busy: true });
+    try {
+      const r = await admWdFn({ data: { amount: Number(aw.amount), bankCode: aw.code, accountNumber: aw.acct } });
+      toast.success(`Payout to ${r.accountName}: ${r.status}`);
+      setAw({ open: false, amount: "", code: "", acct: "", busy: false });
+      qc.invalidateQueries({ queryKey: ["admin"] });
+    } catch (err) { toast.error(errMsg(err)); setAw((x) => ({ ...x, busy: false })); }
+  }
+  const bd = breakdown.data;
+  const bdTotal = bd ? Number(bd["sales"]) + Number(bd["deposits"]) - Number(bd["user_withdrawals"]) - Number(bd["admin_withdrawals"]) : null;
   const [paying, setPaying] = useState<string | null>(null);
   const balances = useQuery({ queryKey: ["admin", "balances"], enabled: ok, queryFn: async () => Object.fromEntries(((await supabase.from("platform_balances").select("*")).data ?? []).map((r) => [r.key, Number(r.amount)])) });
   async function pay(id: string, retry: boolean) {
@@ -79,6 +100,38 @@ function AdminPage() {
             : <div key={String(l)} className="min-w-0 rounded-xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">{l}</p><p className="truncate text-xl font-bold">{v ?? "–"}</p></div>
         ))}
       </div>
+
+      <section className="min-w-0 rounded-2xl border border-border bg-card p-4 sm:p-5">
+        <h2 className="mb-2 font-semibold">Admin Bal breakdown</h2>
+        <ul className="space-y-1 text-sm">
+          <li className="flex justify-between gap-2"><span>Revenue from number sales</span><b>+{naira(bd?.["sales"])}</b></li>
+          <li className="flex justify-between gap-2"><span>Total deposits from users</span><b>+{naira(bd?.["deposits"])}</b></li>
+          <li className="flex justify-between gap-2"><span>Total user withdrawals</span><b>−{naira(bd?.["user_withdrawals"])}</b></li>
+          <li className="flex justify-between gap-2"><span>Admin withdrawals</span><b>−{naira(bd?.["admin_withdrawals"])}</b></li>
+          <li className="flex justify-between gap-2 border-t border-border pt-1"><span>Total</span><b>{naira(bdTotal)}</b></li>
+        </ul>
+        <p className="mt-2 text-xs text-muted-foreground">Admin Bal (ledger): {naira(stats.data?.["admin_balance"])}</p>
+        <p className="mt-2 text-xs text-warning">This is internal ledger. Real money is in Paystack Dashboard. Settle to your bank from Paystack.</p>
+      </section>
+
+      <section className="min-w-0 rounded-2xl border border-border bg-card p-4 sm:p-5">
+        <h2 className="mb-2 font-semibold">Paystack Settlement</h2>
+        {settle.isLoading ? <div className="h-16 animate-pulse rounded bg-muted" /> : settle.data?.error ? <p className="text-sm text-destructive">{settle.data.error}</p> : (
+          <div className="grid gap-3 text-sm sm:grid-cols-3">
+            <div><p className="text-xs text-muted-foreground">Paystack Balance</p><b className="text-lg">{settle.data?.balance == null ? "–" : naira(settle.data.balance)}</b></div>
+            <div><p className="text-xs text-muted-foreground">Last Settlement Date</p><b>{settle.data?.lastSettlement ? new Date(settle.data.lastSettlement).toLocaleDateString() : "No settlements yet"}</b></div>
+            <div><p className="text-xs text-muted-foreground">Next Settlement Date (estimated)</p><b>{settle.data?.nextSettlement ? new Date(settle.data.nextSettlement).toLocaleDateString() : "–"}</b></div>
+          </div>
+        )}
+        {!aw.open ? <Button className="mt-4" variant="hero" size="sm" onClick={() => setAw({ ...aw, open: true })}>Record Admin Withdrawal</Button> : (
+          <form onSubmit={adminWd} className="mt-4 grid min-w-0 gap-2 sm:grid-cols-4">
+            <Input aria-label="Amount" type="number" min={100} required placeholder="Amount (₦)" value={aw.amount} onChange={(e) => setAw({ ...aw, amount: e.target.value })} />
+            <BankSelect banks={banks.data} loading={banks.isLoading} value={aw.code} onChange={(code) => setAw({ ...aw, code })} />
+            <Input aria-label="Account number" required pattern="[0-9]{10}" placeholder="Account number" value={aw.acct} onChange={(e) => setAw({ ...aw, acct: e.target.value })} />
+            <span className="flex gap-2"><Button variant="hero" size="sm" disabled={aw.busy}>Send payout</Button><Button type="button" size="sm" variant="outline" onClick={() => setAw({ ...aw, open: false })}>Cancel</Button></span>
+          </form>
+        )}
+      </section>
 
       <section>
         <h2 className="mb-3 font-semibold">Numbers inventory</h2>
@@ -140,7 +193,7 @@ function AdminPage() {
         <h2 className="mb-3 font-semibold">Admin wallet history</h2>
         <ul className="divide-y divide-border rounded-xl border border-border bg-card">{ledger.data?.map((l) => (
           <li key={l.id} className="flex justify-between gap-2 px-4 py-3 text-sm">
-            <span><b>{l.type === "sale" ? "Number sale" : "Sale refunded"}</b> <span className="text-xs text-muted-foreground">{new Date(l.created_at).toLocaleString()}</span></span>
+            <span><b>{({ sale: "Number sale", sale_refund: "Sale refunded", admin_withdrawal: "Admin withdrawal", admin_withdrawal_reversal: "Withdrawal reversed" } as Record<string, string>)[l.type] ?? l.type}</b> <span className="text-xs text-muted-foreground">{new Date(l.created_at).toLocaleString()}</span></span>
             <span className="text-right"><b className={Number(l.amount) >= 0 ? "text-success" : ""}>{Number(l.amount) >= 0 ? "+" : "−"}{naira(Math.abs(Number(l.amount)))}</b> <span className="block text-xs text-muted-foreground">Bal {naira(l.balance_after)}</span></span>
           </li>))}
           {!ledger.data?.length && <li className="p-6 text-center text-sm text-muted-foreground">No sales yet.</li>}

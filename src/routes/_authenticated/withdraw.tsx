@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageTitle } from "@/components/AppShell";
 import { errMsg, naira } from "@/lib/format";
+import { BankSelect } from "@/components/BankSelect";
 import { listBanks, verifyBankAccount } from "@/lib/withdrawals.functions";
 
 export const Route = createFileRoute("/_authenticated/withdraw")({
@@ -59,11 +60,8 @@ function WithdrawPage() {
       <div className="min-w-0 rounded-2xl border border-border bg-card p-4 sm:p-5">
         <h2 className="mb-3 text-sm font-semibold">Bank account</h2>
         {showBankForm ? (
-          <form onSubmit={(e: FormEvent) => { e.preventDefault(); verify.mutate(); }} className="grid min-w-0 gap-3 sm:grid-cols-2">
-            <select aria-label="Bank name" required className="h-10 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-sm" value={b.code} onChange={(e) => setB({ ...b, code: e.target.value })}>
-              <option value="">{banks.isLoading ? "Loading banks…" : "Select bank"}</option>
-              {banks.data?.map((x) => <option key={`${x.code}-${x.name}`} value={x.code}>{x.name}</option>)}
-            </select>
+          <form onSubmit={(e: FormEvent) => { e.preventDefault(); if (!b.code) { toast.error("Select your bank first."); return; } verify.mutate(); }} className="grid min-w-0 gap-3 sm:grid-cols-2">
+            <BankSelect banks={banks.data} loading={banks.isLoading} value={b.code} onChange={(code) => setB({ ...b, code })} />
             <Input placeholder="Account number (10 digits)" required pattern="[0-9]{10}" value={b.acct} onChange={(e) => setB({ ...b, acct: e.target.value })} />
             <Input placeholder="Account name (as on your bank)" required className="sm:col-span-2" value={b.name} onChange={(e) => setB({ ...b, name: e.target.value })} />
             <Button variant="hero" disabled={verify.isPending} className="w-full sm:col-span-2">{verify.isPending && <Loader2 className="animate-spin" />} Verify & save account</Button>

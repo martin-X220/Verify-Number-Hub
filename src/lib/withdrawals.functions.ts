@@ -156,9 +156,9 @@ export const adminWithdraw = createServerFn({ method: "POST" }).middleware([requ
     if (!res.ok || !name) throw new Error(res.message || "Could not verify that bank account.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const reference = `ADMWDR_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    const { error } = await supabaseAdmin.rpc("admin_ledger_withdrawal", { _amount: data.amount, _reference: reference, _reverse: false });
+    const { error } = await (supabaseAdmin.rpc as unknown as (n: string, a: object) => Promise<{ error: { message: string } | null }>)("admin_ledger_withdrawal", { _amount: data.amount, _reference: reference, _reverse: false });
     if (error) throw new Error(error.message.includes("INSUFFICIENT") ? "Admin Bal is too low for this amount." : "Could not record withdrawal.");
-    const reverse = async (msg: string) => { await supabaseAdmin.rpc("admin_ledger_withdrawal", { _amount: data.amount, _reference: reference, _reverse: true }); throw new Error(msg); };
+    const reverse = async (msg: string) => { await (supabaseAdmin.rpc as unknown as (n: string, a: object) => Promise<{ error: { message: string } | null }>)("admin_ledger_withdrawal", { _amount: data.amount, _reference: reference, _reverse: true }); throw new Error(msg); };
     const rec = await paystack("/transferrecipient", { method: "POST", body: { type: "nuban", name, account_number: data.accountNumber, bank_code: data.bankCode, currency: "NGN" } });
     const recipient = (rec.data as { recipient_code?: string } | undefined)?.recipient_code;
     if (!rec.ok || !recipient) return reverse(rec.message);
