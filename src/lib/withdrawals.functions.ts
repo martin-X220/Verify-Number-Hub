@@ -129,3 +129,41 @@ export const adminSetSuspended = createServerFn({ method: "POST" }).middleware([
 
 export const deleteMyAccount = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
   .handler(async ({ context }) => { await wipeUser(context.userId); return { ok: true }; });
+
+export const getPaystackSettlement = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  await requireAdmin(context);
+  const [bal, set] = await Promise.all([paystack("/balance"), paystack("/settlement?perPage=1")]);
+  const ngn = Array.isArray(bal.data) ? (bal.data as { currency: string; balance: number }[]).find((b) => b.currency === "NGN") : undefined;
+  const last = Array.isArray(set.data) ? (set.data as { settlement_date?: string; settled_date?: string; createdAt?: string }[])[0] : undefined;
+  // Paystack has no "next settlement" endpoint; estimate the next business day (standard T+1 schedule).
+  const next = new Date(); next.setUTCDate(next.getUTCDate() + 1);
+  while ([0, 6].includes(next.getUTCDay())) next.setUTCDate(next.getUTCDate() + 1);
+  return {
+    balance: ngn ? ngn.balance / 100 : null,
+    lastSettlement: last?.settled_date ?? last?.settlement_date ?? last?.createdAt ?? null,
+    nextSettlement: next.toISOString(),
+    error: bal.ok ? null : bal.message,
+  };
+});
+
+export const adminWithdraw = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((d: { amount: number; bankCode: string; accountNumber: string }) =>
+    z.object({ amount: z.number().min(100).max(10_000_000), bankCode: z.string().min(1).max(20), accountNumber: z.string().regex(/^\d{10}$/) }).parse(d))
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    const res = await paystack(`/bank/resolve?account_number=${data.accountNumber}&bank_code=${encodeURIComponent(data.bankCode)}`);
+    const name = (res.data as { account_name?: string } | undefined)?.account_name;
+    if (!res.ok || !name) throw new Error(res.message || "Could not verify that bank account.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const reference = `ADMWDR_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const { error } = await supabaseAdmin.rpc("admin_ledger_withdrawal", { _amount: data.amount, _reference: reference, _reverse: false });
+    if (error) throw new Error(error.message.includes("INSUFFICIENT") ? "Admin Bal is too low for this amount." : "Could not record withdrawal.");
+    const reverse = async (msg: string) => { await supabaseAdmin.rpc("admin_ledger_withdrawal", { _amount: data.amount, _reference: reference, _reverse: true }); throw new Error(msg); };
+    const rec = await paystack("/transferrecipient", { method: "POST", body: { type: "nuban", name, account_number: data.accountNumber, bank_code: data.bankCode, currency: "NGN" } });
+    const recipient = (rec.data as { recipient_code?: string } | undefined)?.recipient_code;
+    if (!rec.ok || !recipient) return reverse(rec.message);
+    const tr = await paystack("/transfer", { method: "POST", body: { source: "balance", amount: Math.round(data.amount * 100), recipient, reference, reason: "VerifyNumber Hub admin withdrawal" } });
+    const st = (tr.data as { status?: string } | undefined)?.status;
+    if (!tr.ok || st === "failed" || st === "reversed") return reverse(tr.message);
+    return { accountName: name, status: st ?? "processing" };
+  });

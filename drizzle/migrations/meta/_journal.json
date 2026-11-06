@@ -43,6 +43,13 @@
       "when": 1793750796887,
       "tag": "0005_support_settings_users_payout_refund",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1793923475608,
+      "tag": "0006_admin_withdrawals_and_breakdown",
+      "breakpoints": true
     }
   ]
 }

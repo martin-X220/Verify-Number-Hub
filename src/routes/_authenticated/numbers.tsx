@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Copy, CheckCircle2, RotateCcw, Loader2, Inbox, Copy } from "lucide-react";
+import { Copy, CheckCircle2, RotateCcw, Loader2, Inbox } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { PageTitle } from "@/components/AppShell";
