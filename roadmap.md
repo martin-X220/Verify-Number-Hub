@@ -19,3 +19,6 @@
 - [x] Admin user management (search, suspend, delete)
 - [x] Admin number edit/delete
 - [x] Withdraw mobile fixes; failed payouts refund + Starter note
+- [ ] OTP copy button in My Numbers
+- [ ] Admin Paystack Settlement, admin withdrawal, Admin Bal breakdown + note
+- [ ] Searchable bank dropdown on Withdraw
