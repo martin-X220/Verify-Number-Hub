@@ -1,0 +1,2 @@
+ALTER TABLE public.support_chats DROP CONSTRAINT IF EXISTS support_chats_sender_check;
+ALTER TABLE public.support_chats ADD CONSTRAINT support_chats_sender_check CHECK (sender IN ('user','admin','ai'));

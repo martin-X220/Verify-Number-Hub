@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 type Msg = { id: string; message: string; sender: string; created_at: string };
 
 /** Scrollable chat history. `mine` is the sender shown on the right. */
-export function ChatHistory({ msgs, mine, empty }: { msgs?: Msg[] | null; mine: string; empty: string }) {
+export function ChatHistory({ msgs, mine, empty }: { msgs?: Msg[] | null | undefined; mine: string; empty: string }) {
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [msgs?.length]);
   return (

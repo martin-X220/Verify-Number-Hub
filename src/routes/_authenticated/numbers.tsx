@@ -92,7 +92,10 @@ function NumbersPage() {
                 <div className="mt-4 rounded-xl border border-border bg-background p-4">
                   <p className="flex items-center gap-2 text-xs uppercase tracking-wide text-muted-foreground"><Inbox className="h-3.5 w-3.5" /> OTP inbox</p>
                   {o.otp_code ? (
-                    <p className="mt-2 font-mono text-3xl font-bold tracking-widest text-success">{o.otp_code}</p>
+                    <div className="mt-2 flex items-center gap-2">
+                      <p className="break-all font-mono text-3xl font-bold tracking-widest text-success">{o.otp_code}</p>
+                      <button type="button" aria-label="Copy OTP code" className="shrink-0 rounded-lg border border-border p-1.5 text-muted-foreground hover:text-foreground" onClick={() => { void navigator.clipboard.writeText(o.otp_code!); toast.success("Copied"); }}><Copy className="h-4 w-4" /></button>
+                    </div>
                   ) : (
                     <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Waiting for SMS… ({Math.floor(mins)} min)</p>
                   )}

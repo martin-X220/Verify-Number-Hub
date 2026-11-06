@@ -412,6 +412,11 @@ export type Database = {
         Returns: undefined
       }
       _refund_order: { Args: { _order_id: string }; Returns: undefined }
+      admin_balance_breakdown: { Args: never; Returns: Json }
+      admin_ledger_withdrawal: {
+        Args: { _amount: number; _reference: string; _reverse: boolean }
+        Returns: undefined
+      }
       admin_list_users: {
         Args: never
         Returns: {
