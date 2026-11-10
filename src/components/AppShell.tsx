@@ -9,6 +9,7 @@ import { naira } from "@/lib/format";
 import { TestModeProvider, useTestMode } from "@/components/TestModeProvider";
 import { dollars } from "@/lib/demo-numbers";
 import { RulesGate } from "@/components/RulesGate";
+import { needsRulesAcceptance } from "@/lib/rules";
 
 const NAV = [
   { to: "/dashboard", label: "Home", icon: LayoutDashboard },
@@ -51,13 +52,15 @@ function ShellContent({ children }: { children: ReactNode }) {
     navigate({ to: "/auth", replace: true });
   }
 
+  const rulesPending = needsRulesAcceptance(data?.profile);
+
   const linkCls = "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground";
   const activeCls = "!bg-sidebar-accent !text-sidebar-accent-foreground font-semibold";
 
   return (
     <>
-    {data?.profile && <RulesGate profile={data.profile} />}
-    <div className="min-h-screen w-full max-w-full overflow-x-clip md:flex">
+    {data?.profile && <RulesGate profile={data.profile} onSignOut={() => void signOut()} />}
+    <div inert={rulesPending} className="min-h-screen w-full max-w-full overflow-x-clip md:flex">
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar p-4 md:flex">
         <Link to="/dashboard" className="mb-8 px-2"><Logo /></Link>
         <nav className="flex flex-1 flex-col gap-1">

@@ -119,6 +119,11 @@ function RootComponent() {
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {
+      // A reset link that lands anywhere other than the reset page must still show the new-password form.
+      if (event === "PASSWORD_RECOVERY" && window.location.pathname !== "/reset-password") {
+        void router.navigate({ to: "/reset-password", hash: "type=recovery", replace: true });
+        return;
+      }
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       router.invalidate();
       if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
