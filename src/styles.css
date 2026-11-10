@@ -5,6 +5,10 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --color-sheet: var(--sheet);
+  --color-sheet-foreground: var(--sheet-foreground);
+  --color-sheet-muted: var(--sheet-muted);
+  --color-rules: var(--rules);
   --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Sora", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
@@ -48,6 +52,10 @@
 
 :root {
   --radius: 0.875rem;
+  --sheet: oklch(1 0 0);
+  --sheet-foreground: oklch(0.2 0.02 255);
+  --sheet-muted: oklch(0.45 0.02 255);
+  --rules: oklch(0.55 0.22 262);
   --background: oklch(0.155 0.025 255);
   --foreground: oklch(0.96 0.01 250);
   --card: oklch(0.2 0.03 255);

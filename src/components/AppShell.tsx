@@ -8,6 +8,7 @@ import { useAccount } from "@/hooks/use-account";
 import { naira } from "@/lib/format";
 import { TestModeProvider, useTestMode } from "@/components/TestModeProvider";
 import { dollars } from "@/lib/demo-numbers";
+import { RulesGate } from "@/components/RulesGate";
 
 const NAV = [
   { to: "/dashboard", label: "Home", icon: LayoutDashboard },
@@ -54,6 +55,8 @@ function ShellContent({ children }: { children: ReactNode }) {
   const activeCls = "!bg-sidebar-accent !text-sidebar-accent-foreground font-semibold";
 
   return (
+    <>
+    {data?.profile && <RulesGate profile={data.profile} />}
     <div className="min-h-screen w-full max-w-full overflow-x-clip md:flex">
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar p-4 md:flex">
         <Link to="/dashboard" className="mb-8 px-2"><Logo /></Link>
@@ -97,6 +100,7 @@ function ShellContent({ children }: { children: ReactNode }) {
         ))}
       </nav>
     </div>
+    </>
   );
 }
 
