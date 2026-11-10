@@ -30,9 +30,15 @@ export function RulesGate({ profile, onSignOut }: { profile: RulesProfile; onSig
   const qc = useQueryClient();
   const dialogRef = useRef<HTMLDivElement>(null);
 
-  // Block every in-app navigation (links, back/forward) until accepted; signing out is still allowed.
+  // Block every in-app navigation (links, back/forward) until accepted. Leaving for the sign-in page is
+  // only allowed once the user has actually signed out (via "Sign out" or an account suspension).
   useBlocker({
-    shouldBlockFn: ({ next }) => needed && next.pathname !== "/auth",
+    shouldBlockFn: async ({ next }) => {
+      if (!needed) return false;
+      if (next.pathname !== "/auth") return true;
+      const { data } = await supabase.auth.getSession();
+      return !!data.session;
+    },
     enableBeforeUnload: false,
     disabled: !needed,
   });
