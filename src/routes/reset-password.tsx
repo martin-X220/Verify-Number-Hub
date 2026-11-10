@@ -49,7 +49,8 @@ function ResetPage() {
     });
 
     if (err) {
-      setLinkError(err.replace(/\+/g, " "));
+      const msg = err.replace(/\+/g, " ").trim();
+      setLinkError(/[.!?]$/.test(msg) ? msg : `${msg}.`);
       setStatus("invalid");
     } else {
       supabase.auth.getSession().then(({ data: { session } }) => {
