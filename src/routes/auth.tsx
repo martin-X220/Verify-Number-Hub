@@ -13,8 +13,10 @@ import { PasswordInput } from "@/components/PasswordInput";
 type Mode = "in" | "up" | "forgot";
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (s: Record<string, unknown>): { mode?: Mode } =>
-    s.mode === "up" || s.mode === "forgot" || s.mode === "in" ? { mode: s.mode } : {},
+  validateSearch: (s: Record<string, unknown>): { mode?: Mode } => {
+    const m = s["mode"];
+    return m === "up" || m === "forgot" || m === "in" ? { mode: m } : {};
+  },
   head: () => ({
     meta: [
       { title: "Sign in — VerifyNumber Hub" },
