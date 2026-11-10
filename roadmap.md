@@ -22,7 +22,7 @@
 - [x] OTP copy button in My Numbers
 - [x] Admin Paystack Settlement, admin withdrawal, Admin Bal breakdown + note
 - [x] Searchable bank dropdown on Withdraw
-- [ ] Rules popup: block all navigation/back until accepted, no content behind it is usable, saves acceptance, version-based re-ask
-- [ ] Login/Sign Up eye toggles + Forgot Password reset flow (clear sent/expired/invalid states)
-- [ ] Sign up a fresh account, run the 7s rules countdown, confirm has_accepted_rules saves and the app is blocked until accepted
+- [x] Rules popup: block all navigation/back until accepted, no content behind it is usable, saves acceptance, version-based re-ask
+- [x] Login/Sign Up eye toggles + Forgot Password reset flow (clear sent/expired/invalid states)
+- [x] Sign up a fresh account, run the 7s rules countdown, confirm has_accepted_rules saves and the app is blocked until accepted
 - [ ] PWA: manifest (user-supplied name/ids/colors), uploaded icon at 192/512 + apple-touch-icon, guarded offline service worker for homepage, pass PWABuilder checks
