@@ -14,7 +14,7 @@ const RULES: { title: string; body: React.ReactNode }[] = [
     body: (
       <>
         I am at least 18 years old. I understand that numbers are for one-time use and I fully agree to the{" "}
-        <a href="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-rules underline underline-offset-2">Terms of Service</a>
+        <a href="/terms" target="_blank" rel="noopener noreferrer" className="underline decoration-sheet-muted underline-offset-2 hover:decoration-current">Terms of Service</a>
         , including the disclaimer regarding account bans by third-party platforms (WhatsApp, Telegram, etc.).
       </>
     ),
@@ -88,14 +88,14 @@ export function RulesGate({ profile, onSignOut }: { profile: RulesProfile; onSig
           <h2 id="rules-title" className="text-center text-2xl font-bold">Verify Number Hub Rules</h2>
           <p id="rules-sub" className="mt-2 text-center text-sm text-sheet-muted">Please review and confirm to continue</p>
           <ul className="mt-6 space-y-5">
-            {RULES.map((r, i) => (
+            {RULES.map((r) => (
               <li key={r.title} className="flex gap-3">
                 <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-rules text-primary-foreground" aria-hidden="true">
                   <Check className="h-4 w-4" strokeWidth={3} />
                 </span>
                 <div className="min-w-0">
-                  <h3 className="font-bold">{i + 1}. {r.title}</h3>
-                  <p className="mt-1 text-sm leading-relaxed">{r.body}</p>
+                  <h3 className="text-lg font-bold leading-snug">{r.title}</h3>
+                  <p className="mt-1 text-[0.95rem] leading-relaxed">{r.body}</p>
                 </div>
               </li>
             ))}
