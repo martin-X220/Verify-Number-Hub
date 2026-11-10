@@ -210,32 +210,41 @@ export type Database = {
       }
       profiles: {
         Row: {
+          accepted_rules_version: number | null
           created_at: string
           email: string | null
           full_name: string | null
+          has_accepted_rules: boolean
           id: string
           notifications_enabled: boolean
           phone: string | null
+          rules_accepted_at: string | null
           suspended: boolean
           wallet_balance: number
         }
         Insert: {
+          accepted_rules_version?: number | null
           created_at?: string
           email?: string | null
           full_name?: string | null
+          has_accepted_rules?: boolean
           id: string
           notifications_enabled?: boolean
           phone?: string | null
+          rules_accepted_at?: string | null
           suspended?: boolean
           wallet_balance?: number
         }
         Update: {
+          accepted_rules_version?: number | null
           created_at?: string
           email?: string | null
           full_name?: string | null
+          has_accepted_rules?: boolean
           id?: string
           notifications_enabled?: boolean
           phone?: string | null
+          rules_accepted_at?: string | null
           suspended?: boolean
           wallet_balance?: number
         }
@@ -412,6 +421,7 @@ export type Database = {
         Returns: undefined
       }
       _refund_order: { Args: { _order_id: string }; Returns: undefined }
+      accept_rules: { Args: { _version: number }; Returns: undefined }
       admin_balance_breakdown: { Args: never; Returns: Json }
       admin_ledger_withdrawal: {
         Args: { _amount: number; _reference: string; _reverse: boolean }
