@@ -98,6 +98,9 @@
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.56.1",
     "vite": "8.1.5",
-    "vitest": "^4.1.10"
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^4.1.10",
+    "workbox-build": "^7.4.1",
+    "workbox-window": "^7.4.1"
   }
 }
