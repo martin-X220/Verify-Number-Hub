@@ -19,11 +19,13 @@ export default defineConfig({
       VitePWA({
         strategies: "generateSW",
         filename: "sw.js",
+        outDir: "dist/client", // the static files folder that gets published
         registerType: "autoUpdate",
         injectRegister: null,
         manifest: false, // public/manifest.json is the app manifest
         devOptions: { enabled: false },
         workbox: {
+          globDirectory: "dist/client",
           globPatterns: ["offline.html", "manifest.json", "favicon.png", "icons/*.png"],
           navigateFallback: null,
           cleanupOutdatedCaches: true,
