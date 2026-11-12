@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import manifest from "../../public/manifest.json";
-import { isServiceWorkerAllowed } from "@/lib/pwa";
+import { isServiceWorkerAllowed } from "@/lib/pwa-guard";
 
 const prod = { prod: true, inIframe: false, search: "" };
 
