@@ -17,7 +17,6 @@ export function isServiceWorkerAllowed(hostname: string, opts: { prod: boolean; 
   if (host === "lovableproject.com" || host.endsWith(".lovableproject.com")) return false;
   if (host === "lovableproject-dev.com" || host.endsWith(".lovableproject-dev.com")) return false;
   if (host === "beta.lovable.dev" || host.endsWith(".beta.lovable.dev")) return false;
-  if (host === "localhost" || host === "127.0.0.1") return false;
   return true;
 }
 
