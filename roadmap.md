@@ -25,4 +25,5 @@
 - [x] Rules popup: block all navigation/back until accepted, no content behind it is usable, saves acceptance, version-based re-ask
 - [x] Login/Sign Up eye toggles + Forgot Password reset flow (clear sent/expired/invalid states)
 - [x] Sign up a fresh account, run the 7s rules countdown, confirm has_accepted_rules saves and the app is blocked until accepted
-- [ ] PWA: manifest (user-supplied name/ids/colors), uploaded icon at 192/512 + apple-touch-icon, guarded offline service worker for homepage, pass PWABuilder checks
+- [x] PWA: manifest (user-supplied name/ids/colors), uploaded icon at 192/512 + apple-touch-icon, guarded offline service worker for homepage, pass PWABuilder checks
+- [ ] Run PWABuilder against the published site. Blocked: the install and offline changes only go live after you publish.
