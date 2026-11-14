@@ -27,3 +27,13 @@
 - [x] Sign up a fresh account, run the 7s rules countdown, confirm has_accepted_rules saves and the app is blocked until accepted
 - [x] PWA: manifest (user-supplied name/ids/colors), uploaded icon at 192/512 + apple-touch-icon, guarded offline service worker for homepage, pass PWABuilder checks
 - [ ] Run PWABuilder against the published site. Blocked: the install and offline changes only go live after you publish.
+
+## Queue (Nov 2026)
+- [ ] 5sim replaces SMS-Man (server-only key, 5s polling, 15-min auto cancel/refund, auto-finish, admin balance/orders/pricing tiers)
+- [ ] Settings coming-soon store badges; landing stats bar; SEO file fixes
+- [ ] App name: manifest name "Verify Number Hub"/short "VerifyHub"; header never truncates name (compact balance)
+- [ ] iPhone: no sideways shift after search keyboard (16px inputs, overflow-x hidden)
+- [ ] noindex private pages; robots.txt; admin guard
+- [ ] README + .env.example for code ownership; rename leftovers
+- [ ] Admin Live Balance page
+- [ ] Native store apps (blocked: cannot build Android/iOS binaries here)
