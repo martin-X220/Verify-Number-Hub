@@ -208,6 +208,54 @@ export type Database = {
         }
         Relationships: []
       }
+      pricing_config: {
+        Row: {
+          exchange_rate: number
+          id: number
+          markup_fixed: number
+          markup_percent: number
+          updated_at: string
+        }
+        Insert: {
+          exchange_rate?: number
+          id?: number
+          markup_fixed?: number
+          markup_percent?: number
+          updated_at?: string
+        }
+        Update: {
+          exchange_rate?: number
+          id?: number
+          markup_fixed?: number
+          markup_percent?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      pricing_tiers: {
+        Row: {
+          created_at: string
+          id: string
+          max_cost: number | null
+          min_cost: number
+          sell_price: number | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          max_cost?: number | null
+          min_cost: number
+          sell_price?: number | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          max_cost?: number | null
+          min_cost?: number
+          sell_price?: number | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           accepted_rules_version: number | null
@@ -257,9 +305,12 @@ export type Database = {
           id: string
           order_id: string | null
           price_naira: number
+          product: string | null
+          provider: string
           provider_request_id: string | null
           service: string
           status: string
+          supplier_cost: number | null
           user_id: string
         }
         Insert: {
@@ -268,9 +319,12 @@ export type Database = {
           id?: string
           order_id?: string | null
           price_naira: number
+          product?: string | null
+          provider?: string
           provider_request_id?: string | null
           service: string
           status?: string
+          supplier_cost?: number | null
           user_id: string
         }
         Update: {
@@ -279,9 +333,12 @@ export type Database = {
           id?: string
           order_id?: string | null
           price_naira?: number
+          product?: string | null
+          provider?: string
           provider_request_id?: string | null
           service?: string
           status?: string
+          supplier_cost?: number | null
           user_id?: string
         }
         Relationships: []
@@ -493,6 +550,7 @@ export type Database = {
           price: number
         }[]
       }
+      price_for_cost: { Args: { _cost: number }; Returns: number }
       refund_supplier_purchase: { Args: { _id: string }; Returns: boolean }
       release_stale_locks: { Args: never; Returns: number }
       request_verified_withdrawal: {
@@ -504,7 +562,13 @@ export type Database = {
         Returns: string
       }
       reserve_supplier_purchase: {
-        Args: { _country: string; _service: string }
+        Args: {
+          _cost_ngn: number
+          _country: string
+          _product: string
+          _service: string
+          _user: string
+        }
         Returns: string
       }
       settle_paystack_deposit: {

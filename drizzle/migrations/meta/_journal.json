@@ -64,6 +64,13 @@
       "when": 1794325813247,
       "tag": "0008_rules_acceptance",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1794614756774,
+      "tag": "0009_fivesim_pricing",
+      "breakpoints": true
     }
   ]
 }
