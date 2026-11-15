@@ -16,6 +16,15 @@ export function naira(n: number | string | null | undefined) {
   return new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 2 }).format(Number(n ?? 0));
 }
 
+// Short balance for tight headers: ₦8.99M, ₦12.5K. Rounds down so it never overstates.
+export function compactNaira(n: number | string | null | undefined) {
+  const v = Number(n ?? 0);
+  const fmt = (x: number, u: string) => `₦${(Math.floor(x * 100) / 100).toLocaleString("en-NG", { maximumFractionDigits: 2 })}${u}`;
+  if (Math.abs(v) >= 1e6) return fmt(v / 1e6, "M");
+  if (Math.abs(v) >= 1e4) return fmt(v / 1e3, "K");
+  return naira(v);
+}
+
 export function errMsg(e: unknown) {
   const m = (e as { message?: string })?.message ?? String(e);
   if (m.includes("NUMBER_TAKEN")) return "Sorry, this number was just sold, please pick another";

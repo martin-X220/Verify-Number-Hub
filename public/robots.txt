@@ -1,14 +1,15 @@
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
-
 User-agent: *
-Allow: /
+Allow: /$
+Allow: /auth
+Allow: /terms
+Allow: /privacy
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /wallet
+Disallow: /numbers
+Disallow: /store
+Disallow: /withdraw
+Disallow: /settings
+Disallow: /support
+
+Sitemap: https://verify-number-hub.lovable.app/sitemap.xml

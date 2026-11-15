@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { requireAdminPage } from "@/lib/admin-guard";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -15,7 +16,8 @@ import { adminWithdraw, approveWithdrawal, getPaystackSettlement, isStarterPayou
 import { PLATFORMS } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/admin")({
-  head: () => ({ meta: [{ title: "Admin — VerifyNumber Hub" }, { name: "description", content: "Admin console." }, { property: "og:title", content: "Admin — VerifyNumber Hub" }, { property: "og:description", content: "Admin console." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Admin — Verify Number Hub" }, { name: "description", content: "Admin console." }, { property: "og:title", content: "Admin — Verify Number Hub" }, { property: "og:description", content: "Admin console." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  beforeLoad: requireAdminPage,
   component: AdminPage,
 });
 
@@ -92,7 +94,7 @@ function AdminPage() {
   return (
     <div className="space-y-8">
       <PageTitle title="Admin" />
-      <div className="flex flex-wrap gap-2"><Link to="/admin/users"><Button variant="outline" size="sm">User management</Button></Link><Link to="/admin/support"><Button variant="outline" size="sm">Support inbox</Button></Link></div>
+      <div className="flex flex-wrap gap-2"><Link to="/admin/users"><Button variant="outline" size="sm">User management</Button></Link><Link to="/admin/pricing"><Button variant="outline" size="sm">5sim & pricing</Button></Link><Link to="/admin/support"><Button variant="outline" size="sm">Support inbox</Button></Link></div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         {[["Users", stats.data?.["total_users"]], ["Revenue", naira(stats.data?.["total_revenue"])], ["Admin Bal", naira(stats.data?.["admin_balance"])], ["Available", stats.data?.["available_numbers"]], ["Pending payouts", stats.data?.["pending_withdrawals"]]].map(([l, v]) => (
           l === "Users"

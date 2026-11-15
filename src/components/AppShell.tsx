@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { LayoutDashboard, Store, Smartphone, Wallet, ArrowUpFromLine, MessageCircle, Shield, LogOut, Settings } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAccount } from "@/hooks/use-account";
-import { naira } from "@/lib/format";
+import { compactNaira, naira } from "@/lib/format";
 import { TestModeProvider, useTestMode } from "@/components/TestModeProvider";
 import { dollars } from "@/lib/demo-numbers";
 import { RulesGate } from "@/components/RulesGate";
@@ -22,11 +22,13 @@ const NAV = [
 
 export function Logo() {
   return (
-    <span className="flex min-w-0 items-center gap-2 font-display text-base font-bold sm:text-lg">
+    <span className="flex shrink-0 items-center gap-2 font-display text-base font-bold sm:text-lg">
       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-brand text-primary-foreground">
         <Smartphone className="h-4 w-4" />
       </span>
-      <span className="truncate">VerifyNumber<span className="text-gradient-brand">Hub</span></span>
+      {/* Never truncate the name: tiny phones show the VNH short form instead. */}
+      <span className="whitespace-nowrap min-[400px]:hidden">VNH</span>
+      <span className="hidden whitespace-nowrap min-[400px]:inline">Verify Number <span className="text-gradient-brand">Hub</span></span>
     </span>
   );
 }
@@ -60,8 +62,8 @@ function ShellContent({ children }: { children: ReactNode }) {
   return (
     <>
     {data?.profile && <RulesGate profile={data.profile} onSignOut={() => void signOut()} />}
-    <div inert={rulesPending} className="min-h-screen w-full max-w-full overflow-x-clip md:flex">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar p-4 md:flex">
+    <div inert={rulesPending} className="min-h-dvh w-full max-w-full overflow-x-clip md:flex">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar p-4 md:flex">
         <Link to="/dashboard" className="mb-8 px-2"><Logo /></Link>
         <nav className="flex flex-1 flex-col gap-1">
           {NAV.map((n) => (
@@ -81,11 +83,11 @@ function ShellContent({ children }: { children: ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-border bg-background/85 px-3 py-3 sm:px-4 backdrop-blur md:px-8">
-          <Link to="/dashboard" className="min-w-0 md:hidden"><Logo /></Link>
+          <Link to="/dashboard" className="shrink-0 md:hidden"><Logo /></Link>
           <span className="hidden text-sm text-muted-foreground md:block">{data?.profile?.email}</span>
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <Link to="/wallet" className="whitespace-nowrap rounded-full border border-border bg-card px-2.5 py-1.5 text-xs font-semibold sm:px-3 sm:text-sm">
-              <span className="hidden text-muted-foreground min-[380px]:inline">{test.enabled ? "TEST Bal " : "Bal "}</span>{test.enabled ? dollars(test.balance) : naira(data?.profile?.wallet_balance)}
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+            <Link to="/wallet" className="min-w-0 truncate whitespace-nowrap rounded-full border border-border bg-card px-2.5 py-1.5 text-xs font-semibold sm:px-3 sm:text-sm">
+              <span className="hidden text-muted-foreground sm:inline">{test.enabled ? "TEST Bal " : "Bal "}</span>{test.enabled ? dollars(test.balance) : <><span className="sm:hidden">{compactNaira(data?.profile?.wallet_balance)}</span><span className="hidden sm:inline">{naira(data?.profile?.wallet_balance)}</span></>}
             </Link>
             <Link to="/settings" className="rounded-full border border-border p-1.5 md:hidden sm:p-2" aria-label="Settings"><Settings className="h-4 w-4" /></Link>
             {data?.isAdmin && <Link to="/admin" className="rounded-full border border-border p-1.5 md:hidden sm:p-2" aria-label="Admin"><Shield className="h-4 w-4" /></Link>}

@@ -14,7 +14,7 @@
 - Keep test-mode orders and wallet state in a user-scoped local demo provider, never in real orders or balances; gate supplier calls until hydration resolves the selected mode.
 - Deposit troubleshooting reads only authenticated caller-owned payment records and uses server-only Lovable AI Responses helpers; generated advice cannot mutate payment status or wallet balances.
 - Paystack checkout, verification, and webhooks share the builder-selected saved test credential reference so all payment paths use the same account.
-- SMS-MAN purchases reserve funds atomically before supplier allocation; uncertain responses remain pending for reconciliation rather than retrying or refunding an unknown supplier outcome.
+- 5sim purchases reserve funds atomically before supplier allocation; uncertain responses remain pending for reconciliation rather than retrying or refunding an unknown supplier outcome.
 - Admin earnings are posted only by the orders trigger into an idempotent ledger (unique reference per sale/reversal); never credit admin balance from app code, to avoid double credits.
 - Withdrawals only use server-verified bank accounts (written by service role after Paystack resolve); payouts that Paystack definitively rejects are refunded atomically via fail_withdrawal_payout; uncertain (processing) payouts are never refunded.
 - The rules-acceptance gate renders from AppShell for every signed-in page and blocks router navigation until accepted; acceptance is written only through the accept_rules RPC, and re-asking everyone means bumping RULES_VERSION in src/lib/rules.ts, so the version check stays in one place.

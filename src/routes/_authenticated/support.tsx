@@ -13,7 +13,7 @@ import { ChatHistory } from "@/components/SupportChat";
 import { sendSupportMessage } from "@/lib/support.functions";
 
 export const Route = createFileRoute("/_authenticated/support")({
-  head: () => ({ meta: [{ title: "Support — VerifyNumber Hub" }, { name: "description", content: "Chat with support." }, { property: "og:title", content: "Support — VerifyNumber Hub" }, { property: "og:description", content: "Chat with support." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Support — Verify Number Hub" }, { name: "description", content: "Chat with support." }, { property: "og:title", content: "Support — Verify Number Hub" }, { property: "og:description", content: "Chat with support." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: SupportPage,
 });
 

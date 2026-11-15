@@ -19,9 +19,9 @@ export const Route = createFileRoute("/auth")({
   },
   head: () => ({
     meta: [
-      { title: "Sign in — VerifyNumber Hub" },
-      { name: "description", content: "Sign in or create your VerifyNumber Hub account." },
-      { property: "og:title", content: "Sign in — VerifyNumber Hub" },
+      { title: "Sign in — Verify Number Hub" },
+      { name: "description", content: "Sign in or create your Verify Number Hub account." },
+      { property: "og:title", content: "Sign in — Verify Number Hub" },
       { property: "og:description", content: "Access your wallet and virtual numbers." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -95,7 +95,7 @@ function AuthPage() {
   const title = mode === "in" ? "Welcome back" : mode === "up" ? "Create account" : "Reset password";
 
   return (
-    <div className="grid min-h-screen place-items-center px-4 py-8">
+    <div className="grid min-h-dvh place-items-center px-4 py-8">
       <div className="w-full max-w-sm">
         <div className="mb-8 flex justify-center"><Logo /></div>
         <div className="rounded-2xl border border-border bg-card p-6 shadow-glow">

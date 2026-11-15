@@ -15,9 +15,9 @@ const initialSearch = typeof window !== "undefined" ? window.location.search : "
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
-      { title: "Reset password — VerifyNumber Hub" },
-      { name: "description", content: "Choose a new password for your VerifyNumber Hub account." },
-      { property: "og:title", content: "Reset password — VerifyNumber Hub" },
+      { title: "Reset password — Verify Number Hub" },
+      { name: "description", content: "Choose a new password for your Verify Number Hub account." },
+      { property: "og:title", content: "Reset password — Verify Number Hub" },
       { property: "og:description", content: "Choose a new password for your account." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -83,7 +83,7 @@ function ResetPage() {
   }
 
   return (
-    <div className="grid min-h-screen place-items-center px-4 py-8">
+    <div className="grid min-h-dvh place-items-center px-4 py-8">
       <div className="w-full max-w-sm">
         <div className="mb-8 flex justify-center"><Logo /></div>
         <div className="rounded-2xl border border-border bg-card p-6 shadow-glow">

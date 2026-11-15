@@ -58,7 +58,7 @@ export const listSupplierStock = createServerFn({ method: "POST" }).middleware([
   for (const r of lists) {
     if (r.status !== "fulfilled") continue;
     const [product, items] = r.value;
-    for (const o of items) result.push({ id: `5SIM-${product}-${o.country}-${o.operator}`, country_code: o.iso, platform: PRODUCTS[product], masked_number: `${dial[o.iso] ?? ""} · Number assigned on purchase`, price: sellPrice(o.costNgn, tiers, config), count: o.count });
+    for (const o of items) result.push({ id: `5SIM-${product}-${o.country}-${o.operator}`, country_code: o.iso, platform: PRODUCTS[product] ?? product, masked_number: `${dial[o.iso] ?? ""} · Number assigned on purchase`, price: sellPrice(o.costNgn, tiers, config), count: o.count });
   }
   if (!result.length && lists.every((r) => r.status === "rejected")) throw new Error("Could not load live 5sim stock. Try again shortly.");
   return result;
@@ -67,14 +67,14 @@ export const listSupplierStock = createServerFn({ method: "POST" }).middleware([
 export const buySupplierNumber = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
   .inputValidator((data: { id: string }) => z.object({ id: z.string().regex(/^5SIM-[a-z]+-[a-z0-9_]+-[a-z0-9_]+$/) }).parse(data))
   .handler(async ({ data, context }) => {
-    const [, product, country, operator] = data.id.split("-");
+    const [, product = "", country = "", operator = ""] = data.id.split("-");
     if (!PRODUCTS[product]) throw new Error("Unsupported service.");
     const { config } = await pricing(context as Ctx);
     const offer = (await offers(product, config.exchange_rate)).find((o) => o.country === country && o.operator === operator);
     if (!offer) throw new Error("No number available right now, try another country.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     // Price is computed in the database from the live supplier cost, never from the browser.
-    const { data: purchaseId, error } = await supabaseAdmin.rpc("reserve_supplier_purchase", { _user: context.userId, _country: offer.iso, _service: PRODUCTS[product], _product: product, _cost_ngn: offer.costNgn });
+    const { data: purchaseId, error } = await supabaseAdmin.rpc("reserve_supplier_purchase", { _user: context.userId, _country: offer.iso, _service: PRODUCTS[product]!, _product: product, _cost_ngn: offer.costNgn });
     if (error || !purchaseId) throw new Error(error?.message?.includes("INSUFFICIENT") ? "Insufficient balance, Fund Wallet" : "Could not reserve wallet funds.");
     const { fivesim, FiveSimError } = await import("@/lib/fivesim.server");
     let res: { id?: number; phone?: string };

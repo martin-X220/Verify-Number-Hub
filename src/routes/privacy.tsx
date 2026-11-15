@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { LegalPage } from "@/components/LegalPage";
 
 export const Route = createFileRoute("/privacy")({
-  head: () => ({ meta: [{ title: "Privacy Policy — VerifyNumber Hub" }, { name: "description", content: "What data VerifyNumber Hub collects and how we use it." }, { property: "og:title", content: "Privacy Policy — VerifyNumber Hub" }, { property: "og:description", content: "What data VerifyNumber Hub collects and how we use it." }, { property: "og:type", content: "article" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Privacy Policy — Verify Number Hub" }, { name: "description", content: "What data Verify Number Hub collects and how we use it." }, { property: "og:title", content: "Privacy Policy — Verify Number Hub" }, { property: "og:description", content: "What data Verify Number Hub collects and how we use it." }, { property: "og:type", content: "article" }, { name: "twitter:card", content: "summary" }] }),
   component: () => (
     <LegalPage title="Privacy Policy" updated="November 2026">
       <section><h2>Data we collect</h2><p>Account details (name, email, phone number), wallet activity (deposits, purchases, refunds, withdrawals), the bank account you verify for withdrawals, numbers you buy and the verification codes they receive, and messages you send to Support.</p></section>

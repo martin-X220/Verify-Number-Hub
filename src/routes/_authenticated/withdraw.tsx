@@ -13,7 +13,7 @@ import { BankSelect } from "@/components/BankSelect";
 import { listBanks, verifyBankAccount } from "@/lib/withdrawals.functions";
 
 export const Route = createFileRoute("/_authenticated/withdraw")({
-  head: () => ({ meta: [{ title: "Withdraw — VerifyNumber Hub" }, { name: "description", content: "Request a withdrawal to your bank." }, { property: "og:title", content: "Withdraw — VerifyNumber Hub" }, { property: "og:description", content: "Request a withdrawal to your bank." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Withdraw — Verify Number Hub" }, { name: "description", content: "Request a withdrawal to your bank." }, { property: "og:title", content: "Withdraw — Verify Number Hub" }, { property: "og:description", content: "Request a withdrawal to your bank." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: WithdrawPage,
 });
 
