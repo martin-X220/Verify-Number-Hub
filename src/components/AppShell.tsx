@@ -22,11 +22,13 @@ const NAV = [
 
 export function Logo() {
   return (
-    <span className="flex min-w-0 items-center gap-2 font-display text-base font-bold sm:text-lg">
+    <span className="flex shrink-0 items-center gap-2 font-display text-base font-bold sm:text-lg">
       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-brand text-primary-foreground">
         <Smartphone className="h-4 w-4" />
       </span>
-      <span className="truncate">VerifyNumber<span className="text-gradient-brand">Hub</span></span>
+      {/* Never truncate the name: tiny phones show the VNH short form instead. */}
+      <span className="whitespace-nowrap min-[400px]:hidden">VNH</span>
+      <span className="hidden whitespace-nowrap min-[400px]:inline">Verify Number <span className="text-gradient-brand">Hub</span></span>
     </span>
   );
 }
@@ -81,11 +83,11 @@ function ShellContent({ children }: { children: ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-border bg-background/85 px-3 py-3 sm:px-4 backdrop-blur md:px-8">
-          <Link to="/dashboard" className="min-w-0 md:hidden"><Logo /></Link>
+          <Link to="/dashboard" className="shrink-0 md:hidden"><Logo /></Link>
           <span className="hidden text-sm text-muted-foreground md:block">{data?.profile?.email}</span>
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <Link to="/wallet" className="whitespace-nowrap rounded-full border border-border bg-card px-2.5 py-1.5 text-xs font-semibold sm:px-3 sm:text-sm">
-              <span className="hidden text-muted-foreground min-[380px]:inline">{test.enabled ? "TEST Bal " : "Bal "}</span>{test.enabled ? dollars(test.balance) : naira(data?.profile?.wallet_balance)}
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+            <Link to="/wallet" className="min-w-0 truncate whitespace-nowrap rounded-full border border-border bg-card px-2.5 py-1.5 text-xs font-semibold sm:px-3 sm:text-sm">
+              <span className="hidden text-muted-foreground sm:inline">{test.enabled ? "TEST Bal " : "Bal "}</span>{test.enabled ? dollars(test.balance) : <><span className="sm:hidden">{compactNaira(data?.profile?.wallet_balance)}</span><span className="hidden sm:inline">{naira(data?.profile?.wallet_balance)}</span></>}
             </Link>
             <Link to="/settings" className="rounded-full border border-border p-1.5 md:hidden sm:p-2" aria-label="Settings"><Settings className="h-4 w-4" /></Link>
             {data?.isAdmin && <Link to="/admin" className="rounded-full border border-border p-1.5 md:hidden sm:p-2" aria-label="Admin"><Shield className="h-4 w-4" /></Link>}
