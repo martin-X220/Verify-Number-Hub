@@ -41,7 +41,7 @@ function NumbersPage() {
       .channel(`orders-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, (p) => {
         const row = p.new as { otp_code?: string | null };
-        if (p.eventType === "UPDATE" && row?.otp_code) toast.success(`OTP received: ${row.otp_code}`);
+        if (p.eventType === "UPDATE" && row?.otp_code) { toast.success(`OTP received: ${row.otp_code}`); navigator.clipboard?.writeText(row.otp_code).then(() => toast.success("Code auto-copied"), () => {}); }
         qc.invalidateQueries({ queryKey: ["orders"] });
       })
       .subscribe();
@@ -68,7 +68,7 @@ function NumbersPage() {
 
   return (
     <div>
-      <PageTitle title="My numbers" sub="Codes appear here automatically — no refresh needed." />
+      <PageTitle title="My numbers" sub="Keep this page open — codes appear automatically. No code in 15 minutes = automatic refund." />
       {!test.ready || (!test.enabled && orders.isLoading) ? (
         <div className="h-48 animate-pulse rounded-2xl bg-muted" />
       ) : !items?.length ? (
@@ -80,6 +80,7 @@ function NumbersPage() {
         <div className="grid gap-4 lg:grid-cols-2">
           {items.map((o) => {
             const mins = (now - new Date(o.created_at).getTime()) / 60000;
+            const left = Math.max(0, Math.ceil(15 * 60 - mins * 60));
             const canCancel = !o.otp_code && (test.enabled || mins * 60 >= 20);
             const busy = act.isPending && act.variables?.id === o.id;
             return (
@@ -97,7 +98,7 @@ function NumbersPage() {
                       <button type="button" aria-label="Copy OTP code" className="shrink-0 rounded-lg border border-border p-1.5 text-muted-foreground hover:text-foreground" onClick={() => { void navigator.clipboard.writeText(o.otp_code!); toast.success("Copied"); }}><Copy className="h-4 w-4" /></button>
                     </div>
                   ) : (
-                    <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Waiting for SMS… ({Math.floor(mins)} min)</p>
+                    <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Waiting for SMS code… <span className={`ml-auto font-mono font-bold ${left < 120 ? "text-destructive" : "text-success"}`}>{String(Math.floor(left / 60)).padStart(2, "0")}:{String(left % 60).padStart(2, "0")}</span></p>
                   )}
                 </div>
                 <div className="mt-4 flex flex-wrap gap-2">
