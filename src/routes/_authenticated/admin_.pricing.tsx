@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { requireAdminPage } from "@/lib/admin-guard";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -13,6 +14,7 @@ import { fivesimOverview } from "@/lib/fivesim.functions";
 
 export const Route = createFileRoute("/_authenticated/admin_/pricing")({
   head: () => ({ meta: [{ title: "5sim & Pricing — Verify Number Hub Admin" }, { name: "description", content: "5sim balance, live orders and pricing tiers." }, { name: "robots", content: "noindex, nofollow" }, { property: "og:title", content: "5sim & Pricing — Verify Number Hub Admin" }, { property: "og:description", content: "5sim balance, live orders and pricing tiers." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  beforeLoad: requireAdminPage,
   component: PricingPage,
 });
 

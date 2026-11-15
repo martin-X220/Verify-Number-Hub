@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { requireAdminPage } from "@/lib/admin-guard";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -16,6 +17,7 @@ import { PLATFORMS } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [{ title: "Admin — Verify Number Hub" }, { name: "description", content: "Admin console." }, { property: "og:title", content: "Admin — Verify Number Hub" }, { property: "og:description", content: "Admin console." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  beforeLoad: requireAdminPage,
   component: AdminPage,
 });
 
