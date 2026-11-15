@@ -76,6 +76,14 @@ function SettingsPage() {
   }
 
   return <div className="min-w-0 space-y-4">
+    <div className="flex w-full gap-3 opacity-70" aria-label="Mobile apps coming soon">
+      {[["Google Play", <svg key="g" width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="shrink-0"><path d="M3 2L14 12L3 22V2Z" opacity="0.9" /><path d="M16 8L5 2L14 12L16 8Z" opacity="0.6" /><path d="M16 16L14 12L5 22L16 16Z" opacity="0.6" /></svg>], ["App Store", <svg key="a" width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="shrink-0"><path d="M16.37 12.6c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.18-1.73-1.35-.14-2.64.8-3.33.8-.69 0-1.74-.78-2.87-.76-1.47.02-2.83.86-3.59 2.18-1.53 2.66-.39 6.6 1.1 8.76.73 1.06 1.6 2.24 2.73 2.2 1.1-.04 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.13.84-1.22 1.18-2.41 1.2-2.47-.03-.01-2.3-.88-2.29-3.52zM14.2 6.13c.6-.74 1.01-1.76.9-2.78-.87.04-1.93.58-2.55 1.31-.56.65-1.05 1.69-.92 2.69.97.08 1.97-.49 2.57-1.22z" /></svg>]].map(([label, icon]) => (
+        <div key={label as string} className="flex min-w-0 flex-1 select-none items-center gap-2 rounded-2xl border border-store-badge-border bg-store-badge px-3 py-3 text-store-badge-foreground shadow-sm sm:gap-3 sm:px-4">
+          {icon}
+          <div className="flex min-w-0 flex-col leading-tight"><span className="text-[11px] font-medium tracking-[0.12em]">COMING SOON ON</span><span className="truncate text-base font-bold sm:text-xl">{label}</span></div>
+        </div>
+      ))}
+    </div>
     <PageTitle title="Settings" />
     <Section title="Profile Settings">
       <form onSubmit={saveProfile} className="grid min-w-0 gap-3 sm:grid-cols-2">
