@@ -10,7 +10,7 @@ import { errMsg, flag, naira } from "@/lib/format";
 import { useTestMode } from "@/components/TestModeProvider";
 import { demoCode, dollars } from "@/lib/demo-numbers";
 import { useServerFn } from "@tanstack/react-start";
-import { pollSupplierCodes, cancelSupplierOrder } from "@/lib/smsman.functions";
+import { pollSupplierCodes, cancelSupplierOrder } from "@/lib/fivesim.functions";
 
 export const Route = createFileRoute("/_authenticated/numbers")({
   head: () => ({ meta: [{ title: "My Numbers — VerifyNumber Hub" }, { name: "description", content: "Your active numbers and OTP inbox." }, { property: "og:title", content: "My Numbers — VerifyNumber Hub" }, { property: "og:description", content: "Your active numbers and OTP inbox." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -64,7 +64,7 @@ function NumbersPage() {
   });
 
   const items = test.enabled ? test.orders.filter((order) => order.status === "active").map((order) => ({ ...order, otp_code: demoCode(order, now) })) : orders.data;
-  useQuery({ queryKey: ["supplier-otp"], enabled: test.ready && !test.enabled && !!orders.data?.some((order) => !order.otp_code), queryFn: async () => { const result = await poll(); await qc.invalidateQueries({ queryKey: ["orders"] }); return result; }, refetchInterval: 15000, retry: false });
+  useQuery({ queryKey: ["supplier-otp"], enabled: test.ready && !test.enabled && !!orders.data?.some((order) => !order.otp_code), queryFn: async () => { const result = await poll(); await qc.invalidateQueries({ queryKey: ["orders"] }); return result; }, refetchInterval: 5000, retry: false });
 
   return (
     <div>

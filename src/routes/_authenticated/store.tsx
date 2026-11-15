@@ -11,7 +11,7 @@ import { COUNTRIES as COUNTRY_LIST, COUNTRY_CODES } from "@/data/countries";
 import { useTestMode } from "@/components/TestModeProvider";
 import { demoInventory, dollars } from "@/lib/demo-numbers";
 import { useServerFn } from "@tanstack/react-start";
-import { listSupplierStock, buySupplierNumber } from "@/lib/smsman.functions";
+import { listSupplierStock, buySupplierNumber } from "@/lib/fivesim.functions";
 
 export const Route = createFileRoute("/_authenticated/store")({
   head: () => ({ meta: [{ title: "Store — VerifyNumber Hub" }, { name: "description", content: "Browse available virtual numbers." }, { property: "og:title", content: "Store — VerifyNumber Hub" }, { property: "og:description", content: "Browse available virtual numbers." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -44,7 +44,7 @@ function StorePage() {
   const buy = useMutation({
     mutationFn: async (id: string) => {
       if (test.enabled) { test.buy(id); return; }
-      if (id.startsWith("SMSMAN-")) { await supplierBuy({ data: { id } }); return; }
+      if (id.startsWith("5SIM-")) { await supplierBuy({ data: { id } }); return; }
       const { error } = await supabase.rpc("buy_number", { _number_id: id });
       if (error) throw error;
     },
@@ -68,7 +68,7 @@ function StorePage() {
 
   return (
     <div>
-      <PageTitle title="Number store" sub="Pick a platform and country, then buy instantly." />
+      <PageTitle title="Number store" sub="Powered by 5sim - Real Numbers. Live prices, instant codes." />
       <input type="search" className={`${selectCls} mb-2 w-full`} placeholder="Search country..." aria-label="Search country..." value={search} onChange={(e) => setSearch(e.target.value)} />
       <div className="mb-5 flex flex-wrap gap-2">
         <select className={`${selectCls} min-w-0 max-w-full`} value={platform} onChange={(e) => setPlatform(e.target.value)} aria-label="Platform">
@@ -90,12 +90,12 @@ function StorePage() {
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((n) => (
-            <div key={n.id} className="flex flex-col rounded-2xl border border-border bg-card p-5 transition hover:border-primary">
+            <div key={n.id} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card p-5 transition hover:border-primary">
               <div className="flex items-center justify-between">
                 <span className="text-3xl">{flag(n.country_code)}</span>
                 <span className="rounded-full bg-primary/15 px-2.5 py-1 text-xs font-semibold text-primary">{test.enabled && "TEST · "}{n.platform}</span>
               </div>
-              <p className="mt-4 font-mono text-lg">{n.masked_number}</p>
+              <p className="mt-4 truncate font-mono text-lg">{n.masked_number}</p>
               <p className="text-xs text-muted-foreground">{COUNTRIES[n.country_code] ?? n.country_code}</p>
               <div className="mt-4 flex items-center justify-between">
                 <span className="text-xl font-bold text-success">{test.enabled ? dollars(Number(n.price)) : naira(n.price)}</span>
