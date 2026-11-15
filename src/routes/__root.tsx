@@ -80,13 +80,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "theme-color", content: "#0F172A" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "VerifyHub" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
-      { title: "VerifyNumber Hub — Virtual numbers for OTP" },
+      { title: "Verify Number Hub" },
+      { name: "application-name", content: "Verify Number Hub" },
+      { property: "og:site_name", content: "Verify Number Hub" },
       { name: "description", content: "Buy virtual phone numbers to receive OTP codes for WhatsApp, Telegram, Instagram and more." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -124,6 +126,13 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+
+  useEffect(() => {
+    // iPhone can leave the page scrolled sideways after the keyboard closes; snap it back.
+    const reset = () => setTimeout(() => { if (window.scrollX !== 0) window.scrollTo(0, window.scrollY); }, 50);
+    window.addEventListener("focusout", reset);
+    return () => window.removeEventListener("focusout", reset);
+  }, []);
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {

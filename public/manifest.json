@@ -1,6 +1,6 @@
 {
   "id": "com.verifynumberhub.app",
-  "name": "VerifyNumber Hub",
+  "name": "Verify Number Hub",
   "short_name": "VerifyHub",
   "description": "Instant virtual phone numbers for WhatsApp, Telegram, Instagram, TikTok, Gmail OTP verification. Pay with Paystack, Flutterwave, Crypto.",
   "start_url": "/",
