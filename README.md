@@ -1,26 +1,27 @@
-# Pixel Perfect Picture
+# Verify Number Hub - Buy Virtual Numbers Instantly
 
-Implement exactly the screenshot and nothing else
+Buy virtual numbers for WhatsApp, Telegram, Gmail verification with Naira. Fast, cheap, instant SMS codes.
 
-This project was built with [Lovable](https://lovable.dev).
+**Live app**: https://verify-number-hub.lovable.app
 
-**Live app**: https://pixel-perfect-picture-0073.lovable.app
+Powered by 5sim - Real Numbers. Wallet funding via Paystack.
 
-## Build with Lovable
+## Run locally
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/b10c5258-8a24-47df-9404-7b8f85bbb07d).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+```bash
+npm install
+cp .env.example .env   # fill in your own values
 npm run dev
 ```
+
+## Environment variables
+
+See `.env.example`. Browser values start with `VITE_`. Server-only secrets (`FIVESIM_API_KEY`, `PAYSTACK_SECRET_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `LOVABLE_API_KEY`) are read only inside server functions and must never be committed.
+
+## Database
+
+The schema, row-level security policies and functions live in `drizzle/migrations/`. Apply them in order to a fresh Supabase project to recreate the database (profiles/wallet balance, wallet_transactions, orders, supplier_purchases, withdrawals, bank_accounts, pricing, ledger, support).
+
+## Deploying elsewhere
+
+This is a TanStack Start app (React + server functions). It builds for Cloudflare Workers by default (`npm run build`). To host on Vercel or another platform, switch the server preset in `vite.config.ts` to that platform and set the same environment variables there.
