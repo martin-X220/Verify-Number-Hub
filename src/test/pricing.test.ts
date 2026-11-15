@@ -8,3 +8,7 @@ describe("tiered pricing", () => {
   it("cost 1000-1500 sells for 3500", () => expect(sellPrice(1200, tiers, config)).toBe(3500));
   it("cost over 1500 uses cost x2.5 + 500 rounded up to 100", () => expect(sellPrice(1650, tiers, config)).toBe(4700));
 });
+import { compactNaira } from "@/lib/format";
+describe("header balance", () => {
+  it("shows 8,995,000 as ₦8.99M", () => expect(compactNaira(8995000)).toBe("₦8.99M"));
+});

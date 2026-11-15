@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { LayoutDashboard, Store, Smartphone, Wallet, ArrowUpFromLine, MessageCircle, Shield, LogOut, Settings } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAccount } from "@/hooks/use-account";
-import { naira } from "@/lib/format";
+import { compactNaira, naira } from "@/lib/format";
 import { TestModeProvider, useTestMode } from "@/components/TestModeProvider";
 import { dollars } from "@/lib/demo-numbers";
 import { RulesGate } from "@/components/RulesGate";
