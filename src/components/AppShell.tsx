@@ -62,8 +62,8 @@ function ShellContent({ children }: { children: ReactNode }) {
   return (
     <>
     {data?.profile && <RulesGate profile={data.profile} onSignOut={() => void signOut()} />}
-    <div inert={rulesPending} className="min-h-screen w-full max-w-full overflow-x-clip md:flex">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar p-4 md:flex">
+    <div inert={rulesPending} className="min-h-dvh w-full max-w-full overflow-x-clip md:flex">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar p-4 md:flex">
         <Link to="/dashboard" className="mb-8 px-2"><Logo /></Link>
         <nav className="flex flex-1 flex-col gap-1">
           {NAV.map((n) => (

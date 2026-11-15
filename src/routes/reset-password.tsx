@@ -83,7 +83,7 @@ function ResetPage() {
   }
 
   return (
-    <div className="grid min-h-screen place-items-center px-4 py-8">
+    <div className="grid min-h-dvh place-items-center px-4 py-8">
       <div className="w-full max-w-sm">
         <div className="mb-8 flex justify-center"><Logo /></div>
         <div className="rounded-2xl border border-border bg-card p-6 shadow-glow">
