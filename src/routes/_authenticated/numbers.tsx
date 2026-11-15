@@ -13,7 +13,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { pollSupplierCodes, cancelSupplierOrder } from "@/lib/fivesim.functions";
 
 export const Route = createFileRoute("/_authenticated/numbers")({
-  head: () => ({ meta: [{ title: "My Numbers — VerifyNumber Hub" }, { name: "description", content: "Your active numbers and OTP inbox." }, { property: "og:title", content: "My Numbers — VerifyNumber Hub" }, { property: "og:description", content: "Your active numbers and OTP inbox." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "My Numbers — Verify Number Hub" }, { name: "description", content: "Your active numbers and OTP inbox." }, { property: "og:title", content: "My Numbers — Verify Number Hub" }, { property: "og:description", content: "Your active numbers and OTP inbox." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: NumbersPage,
 });
 

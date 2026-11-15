@@ -13,7 +13,7 @@ import { TxList } from "@/components/TxList";
 import { DepositHelp } from "@/components/DepositHelp";
 
 export const Route = createFileRoute("/_authenticated/wallet")({
-  head: () => ({ meta: [{ title: "Wallet — VerifyNumber Hub" }, { name: "description", content: "Deposit funds and view transactions." }, { property: "og:title", content: "Wallet — VerifyNumber Hub" }, { property: "og:description", content: "Deposit funds and view transactions." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Wallet — Verify Number Hub" }, { name: "description", content: "Deposit funds and view transactions." }, { property: "og:title", content: "Wallet — Verify Number Hub" }, { property: "og:description", content: "Deposit funds and view transactions." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: WalletPage,
   validateSearch: (search: Record<string, unknown>): { ref?: string } => typeof search["ref"] === "string" ? { ref: search["ref"] } : {},
 });

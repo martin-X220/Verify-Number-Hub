@@ -17,7 +17,7 @@ import { deleteMyAccount } from "@/lib/withdrawals.functions";
 export const APP_VERSION = "1.0.0";
 
 export const Route = createFileRoute("/_authenticated/settings")({
-  head: () => ({ meta: [{ title: "Settings — VerifyNumber Hub" }, { name: "description", content: "Manage your profile, privacy, notifications and account." }, { property: "og:title", content: "Settings — VerifyNumber Hub" }, { property: "og:description", content: "Manage your profile, privacy, notifications and account." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Settings — Verify Number Hub" }, { name: "description", content: "Manage your profile, privacy, notifications and account." }, { property: "og:title", content: "Settings — Verify Number Hub" }, { property: "og:description", content: "Manage your profile, privacy, notifications and account." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: SettingsPage,
 });
 
@@ -108,7 +108,7 @@ function SettingsPage() {
       <Link to="/terms" className={rowCls}><span className="flex items-center gap-2"><FileText className="h-4 w-4" /> Terms of Service</span><ChevronRight className="h-4 w-4" /></Link>
     </Section>
 
-    <Section title="About VerifyNumber Hub">
+    <Section title="About Verify Number Hub">
       <p className="text-sm text-muted-foreground">Virtual phone numbers for WhatsApp, Telegram, TikTok and more, with a Naira wallet and instant OTP delivery.</p>
       <p className="mt-2 text-xs text-muted-foreground">App version {APP_VERSION}</p>
     </Section>

@@ -13,7 +13,7 @@ import { errMsg, naira } from "@/lib/format";
 import { adminDeleteUser, adminSetSuspended } from "@/lib/withdrawals.functions";
 
 export const Route = createFileRoute("/_authenticated/admin_/users")({
-  head: () => ({ meta: [{ title: "Users — VerifyNumber Hub Admin" }, { name: "description", content: "Manage registered users." }, { property: "og:title", content: "Users — VerifyNumber Hub Admin" }, { property: "og:description", content: "Manage registered users." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Users — Verify Number Hub Admin" }, { name: "description", content: "Manage registered users." }, { property: "og:title", content: "Users — Verify Number Hub Admin" }, { property: "og:description", content: "Manage registered users." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: UsersPage,
 });
 

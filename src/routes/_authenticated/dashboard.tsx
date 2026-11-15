@@ -8,7 +8,7 @@ import { TxList } from "@/components/TxList";
 import { naira } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  head: () => ({ meta: [{ title: "Dashboard — VerifyNumber Hub" }, { name: "description", content: "Your wallet and active numbers." }, { property: "og:title", content: "Dashboard — VerifyNumber Hub" }, { property: "og:description", content: "Your wallet and active numbers." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Dashboard — Verify Number Hub" }, { name: "description", content: "Your wallet and active numbers." }, { property: "og:title", content: "Dashboard — Verify Number Hub" }, { property: "og:description", content: "Your wallet and active numbers." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Dashboard,
 });
 

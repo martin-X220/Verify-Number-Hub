@@ -11,7 +11,7 @@ import { PageTitle } from "@/components/AppShell";
 import { ChatHistory } from "@/components/SupportChat";
 
 export const Route = createFileRoute("/_authenticated/admin_/support")({
-  head: () => ({ meta: [{ title: "Support Inbox — VerifyNumber Hub" }, { name: "description", content: "Admin support inbox." }, { property: "og:title", content: "Support Inbox — VerifyNumber Hub" }, { property: "og:description", content: "Admin support inbox." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Support Inbox — Verify Number Hub" }, { name: "description", content: "Admin support inbox." }, { property: "og:title", content: "Support Inbox — Verify Number Hub" }, { property: "og:description", content: "Admin support inbox." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: InboxPage,
 });
 

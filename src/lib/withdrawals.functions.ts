@@ -59,7 +59,7 @@ async function payout(withdrawalId: string) {
   if (!rec.ok || !recipient) return fail(rec.message);
   const reference = `WDRPAY_${w.id.replace(/-/g, "")}_${Date.now()}`;
   await supabaseAdmin.from("withdrawals").update({ payout_status: "processing", transfer_reference: reference, payout_error: null }).eq("id", w.id);
-  const tr = await paystack("/transfer", { method: "POST", body: { source: "balance", amount: Math.round(Number(w.amount) * 100), recipient, reference, reason: "VerifyNumber Hub withdrawal" } });
+  const tr = await paystack("/transfer", { method: "POST", body: { source: "balance", amount: Math.round(Number(w.amount) * 100), recipient, reference, reason: "Verify Number Hub withdrawal" } });
   const status = (tr.data as { status?: string } | undefined)?.status;
   if (!tr.ok) return fail(tr.message);
   if (status === "failed" || status === "reversed") return fail(tr.message);
@@ -162,7 +162,7 @@ export const adminWithdraw = createServerFn({ method: "POST" }).middleware([requ
     const rec = await paystack("/transferrecipient", { method: "POST", body: { type: "nuban", name, account_number: data.accountNumber, bank_code: data.bankCode, currency: "NGN" } });
     const recipient = (rec.data as { recipient_code?: string } | undefined)?.recipient_code;
     if (!rec.ok || !recipient) return reverse(rec.message);
-    const tr = await paystack("/transfer", { method: "POST", body: { source: "balance", amount: Math.round(data.amount * 100), recipient, reference, reason: "VerifyNumber Hub admin withdrawal" } });
+    const tr = await paystack("/transfer", { method: "POST", body: { source: "balance", amount: Math.round(data.amount * 100), recipient, reference, reason: "Verify Number Hub admin withdrawal" } });
     const st = (tr.data as { status?: string } | undefined)?.status;
     if (!tr.ok || st === "failed" || st === "reversed") return reverse(tr.message);
     return { accountName: name, status: st ?? "processing" };

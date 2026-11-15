@@ -14,7 +14,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { listSupplierStock, buySupplierNumber } from "@/lib/fivesim.functions";
 
 export const Route = createFileRoute("/_authenticated/store")({
-  head: () => ({ meta: [{ title: "Store — VerifyNumber Hub" }, { name: "description", content: "Browse available virtual numbers." }, { property: "og:title", content: "Store — VerifyNumber Hub" }, { property: "og:description", content: "Browse available virtual numbers." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Store — Verify Number Hub" }, { name: "description", content: "Browse available virtual numbers." }, { property: "og:title", content: "Store — Verify Number Hub" }, { property: "og:description", content: "Browse available virtual numbers." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: StorePage,
 });
 

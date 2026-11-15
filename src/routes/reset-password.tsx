@@ -15,9 +15,9 @@ const initialSearch = typeof window !== "undefined" ? window.location.search : "
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
-      { title: "Reset password — VerifyNumber Hub" },
-      { name: "description", content: "Choose a new password for your VerifyNumber Hub account." },
-      { property: "og:title", content: "Reset password — VerifyNumber Hub" },
+      { title: "Reset password — Verify Number Hub" },
+      { name: "description", content: "Choose a new password for your Verify Number Hub account." },
+      { property: "og:title", content: "Reset password — Verify Number Hub" },
       { property: "og:description", content: "Choose a new password for your account." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -19,9 +19,9 @@ export const Route = createFileRoute("/auth")({
   },
   head: () => ({
     meta: [
-      { title: "Sign in — VerifyNumber Hub" },
-      { name: "description", content: "Sign in or create your VerifyNumber Hub account." },
-      { property: "og:title", content: "Sign in — VerifyNumber Hub" },
+      { title: "Sign in — Verify Number Hub" },
+      { name: "description", content: "Sign in or create your Verify Number Hub account." },
+      { property: "og:title", content: "Sign in — Verify Number Hub" },
       { property: "og:description", content: "Access your wallet and virtual numbers." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -25,7 +25,7 @@ describe("offline support registration", () => {
 
 describe("app manifest", () => {
   it("uses the requested app identity", () => {
-    expect(manifest.name).toBe("VerifyNumber Hub");
+    expect(manifest.name).toBe("Verify Number Hub");
     expect(manifest.short_name).toBe("VerifyHub");
     expect(manifest.id).toBe("com.verifynumberhub.app");
     expect(manifest.start_url).toBe("/");
