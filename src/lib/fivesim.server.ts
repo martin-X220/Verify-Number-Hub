@@ -15,7 +15,13 @@ async function call(path: string, auth: boolean, retries: number): Promise<unkno
       const text = await res.text();
       let body: unknown = text;
       try { body = JSON.parse(text); } catch { /* 5sim sends some errors as plain text */ }
-      if (!res.ok || typeof body === "string") throw new FiveSimError(typeof body === "string" && body ? body : `5sim error ${res.status}`);
+      if (!res.ok) {
+        // A provider 5xx after a buy request may mean the allocation succeeded but its
+        // response was lost. Keep the reservation pending rather than refunding it.
+        if (res.status >= 500) throw new Error(typeof body === "string" && body ? body : `5sim error ${res.status}`);
+        throw new FiveSimError(typeof body === "string" && body ? body : `5sim error ${res.status}`);
+      }
+      if (typeof body === "string") throw new FiveSimError(body || "5sim returned an invalid response");
       return body;
     } catch (e) {
       if (attempt >= retries || e instanceof FiveSimError) throw e;
