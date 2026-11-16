@@ -26,9 +26,13 @@ export function Logo() {
       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-brand text-primary-foreground">
         <Smartphone className="h-4 w-4" />
       </span>
-      {/* Never truncate the name: tiny phones show the VNH short form instead. */}
-      <span className="whitespace-nowrap min-[400px]:hidden">VNH</span>
-      <span className="hidden whitespace-nowrap min-[400px]:inline">Verify Number <span className="text-gradient-brand">Hub</span></span>
+
+      <span
+        className="min-w-0 truncate whitespace-nowrap text-[0.7rem] leading-none tracking-tight text-foreground max-[359px]:text-[0.62rem] sm:text-base md:text-lg"
+        title="Verify Number Hub"
+      >
+        Verify Number Hub
+      </span>
     </span>
   );
 }
@@ -82,7 +86,7 @@ function ShellContent({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-border bg-background/85 px-3 pb-3 pt-3 pt-safe sm:px-4 backdrop-blur md:px-8">
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-border bg-background/85 px-3 pb-3 pt-safe sm:px-4 backdrop-blur md:px-8">
           <Link to="/dashboard" className="shrink-0 md:hidden"><Logo /></Link>
           <span className="hidden text-sm text-muted-foreground md:block">{data?.profile?.email}</span>
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
