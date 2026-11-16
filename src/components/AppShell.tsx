@@ -82,7 +82,7 @@ function ShellContent({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-border bg-background/85 px-3 py-3 sm:px-4 backdrop-blur md:px-8">
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-border bg-background/85 px-3 pb-3 pt-3 pt-safe sm:px-4 backdrop-blur md:px-8">
           <Link to="/dashboard" className="shrink-0 md:hidden"><Logo /></Link>
           <span className="hidden text-sm text-muted-foreground md:block">{data?.profile?.email}</span>
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
