@@ -1,118 +1,86 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import { toast } from "sonner";
-import { Copy, CheckCircle2, RotateCcw, Loader2, Inbox } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { PageTitle } from "@/components/AppShell";
-import { errMsg, flag, naira } from "@/lib/format";
-import { useTestMode } from "@/components/TestModeProvider";
-import { demoCode, dollars } from "@/lib/demo-numbers";
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { pollSupplierCodes, cancelSupplierOrder } from "@/lib/fivesim.functions";
+import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { Loader2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { initDeposit, verifyDeposit } from "@/lib/payments.functions";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { PageTitle } from "@/components/AppShell";
+import { TxList } from "@/components/TxList";
+import { DepositHelp } from "@/components/DepositHelp";
 
-export const Route = createFileRoute("/_authenticated/numbers")({
-  head: () => ({ meta: [{ title: "My Numbers — Verify Number Hub" }, { name: "description", content: "Your active numbers and OTP inbox." }, { property: "og:title", content: "My Numbers — Verify Number Hub" }, { property: "og:description", content: "Your active numbers and OTP inbox." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
-  component: NumbersPage,
+export const Route = createFileRoute("/_authenticated/wallet")({
+  head: () => ({ meta: [{ title: "Wallet — Verify Number Hub" }, { name: "description", content: "Deposit funds and view transactions." }, { property: "og:title", content: "Wallet — Verify Number Hub" }, { property: "og:description", content: "Deposit funds and view transactions." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  component: WalletPage,
+  validateSearch: (search: Record<string, unknown>): { ref?: string } => typeof search["ref"] === "string" ? { ref: search["ref"] } : {},
 });
 
-function NumbersPage() {
-  const test = useTestMode();
-  const poll = useServerFn(pollSupplierCodes);
-  const cancelSupplier = useServerFn(cancelSupplierOrder);
+function WalletPage() {
+  const [amount, setAmount] = useState("1000");
+  const [busy, setBusy] = useState<string | null>(null);
+  const start = useServerFn(initDeposit);
+  const verify = useServerFn(verifyDeposit);
   const qc = useQueryClient();
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), test.enabled ? 100 : 1000); return () => clearInterval(t); }, [test.enabled]);
-
-  const orders = useQuery({
-    queryKey: ["orders", "active"],
-    enabled: test.ready && !test.enabled,
+  const { ref } = Route.useSearch();
+  const checked = useRef<string | null>(null);
+  const [verification, setVerification] = useState<{ success: boolean; message: string } | null>(null);
+  useEffect(() => {
+    if (!ref?.startsWith("PSK_") || checked.current === ref) return;
+    checked.current = ref;
+    setBusy("verification");
+    verify({ data: { reference: ref } }).then(() => {
+      setVerification({ success: true, message: "Payment verified successfully. Your wallet has been credited." });
+      toast.success("Payment verified successfully. Your wallet has been credited.");
+      qc.invalidateQueries();
+    }).catch((error: unknown) => {
+      const message = error instanceof Error ? error.message : "Payment verification failed. Please try again.";
+      setVerification({ success: false, message });
+      toast.error(message);
+    }).finally(() => setBusy(null));
+  }, [ref, verify, qc]);
+  const txs = useQuery({
+    queryKey: ["txs", "all"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("orders").select("*").eq("status", "active").order("created_at", { ascending: false });
+      const { data: userData, error: userError } = await supabase.auth.getUser();
+      if (userError || !userData.user) throw new Error("Unauthorized");
+      const { data, error } = await supabase.from("wallet_transactions").select("*").eq("user_id", userData.user.id).order("created_at", { ascending: false }).limit(100);
       if (error) throw error;
       return data;
     },
   });
 
-  useEffect(() => {
-    if (!test.ready || test.enabled) return;
-    const ch = supabase
-      .channel(`orders-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, (p) => {
-        const row = p.new as { otp_code?: string | null };
-        if (p.eventType === "UPDATE" && row?.otp_code) { toast.success(`OTP received: ${row.otp_code}`); navigator.clipboard?.writeText(row.otp_code).then(() => toast.success("Code auto-copied"), () => {}); }
-        qc.invalidateQueries({ queryKey: ["orders"] });
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(ch); };
-  }, [qc, test.ready, test.enabled]);
-
-  const act = useMutation({
-    mutationFn: async ({ id, kind }: { id: string; kind: "cancel" | "complete" }) => {
-      if (test.enabled) { test.act(id, kind); return kind; }
-      if (kind === "cancel") {
-        const result = await cancelSupplier({ data: { orderId: id } });
-        if (result.supplier) return kind;
-      }
-      const { error } = kind === "cancel" ? await supabase.rpc("cancel_order", { _order_id: id }) : await supabase.rpc("complete_order", { _order_id: id });
-      if (error) throw error;
-      return kind;
-    },
-    onSuccess: (k) => { toast.success(k === "cancel" ? "Refunded to your wallet" : "Marked completed"); qc.invalidateQueries(); },
-    onError: (e) => toast.error(errMsg(e)),
-  });
-
-  const items = test.enabled ? test.orders.filter((order) => order.status === "active").map((order) => ({ ...order, otp_code: demoCode(order, now) })) : orders.data;
-  useQuery({ queryKey: ["supplier-otp"], enabled: test.ready && !test.enabled && !!orders.data?.some((order) => !order.otp_code), queryFn: async () => { const result = await poll(); await qc.invalidateQueries({ queryKey: ["orders"] }); return result; }, refetchInterval: 5000, retry: false });
+  const tooMuch = Number(amount) > 1_000_000;
+  const invalid = Number(amount) < 100 || tooMuch;
+  async function pay(provider: "paystack" | "flutterwave") {
+    setBusy(provider);
+    try {
+      const r = await start({ data: { provider, amount: Number(amount), origin: window.location.origin } });
+      window.location.href = r.url;
+    } catch (e) {
+      toast.error((e as Error).message);
+      setBusy(null);
+    }
+  }
 
   return (
-    <div>
-      <PageTitle title="My numbers" sub="Keep this page open — codes appear automatically. No code in 15 minutes = automatic refund." />
-      {!test.ready || (!test.enabled && orders.isLoading) ? (
-        <div className="h-48 animate-pulse rounded-2xl bg-muted" />
-      ) : !items?.length ? (
-        <div className="rounded-2xl border border-dashed border-border p-10 text-center">
-          <p className="text-muted-foreground">No active numbers.</p>
-          <Button asChild variant="hero" className="mt-4"><Link to="/store">Buy a number</Link></Button>
+    <div className="space-y-6">
+      <PageTitle title="Wallet" sub="Your balance is credited once the payment provider confirms the payment." />
+      {busy === "verification" && <p role="status" className="flex items-center gap-2 text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Verifying payment…</p>}
+      {verification && <p role="status" className={verification.success ? "text-success" : "text-destructive"}>{verification.message}</p>}
+      <div className="rounded-2xl border border-border bg-card p-5">
+        <label className="text-sm text-muted-foreground">Amount (₦, min 100, max 1,000,000)</label>
+        <Input type="number" min={100} max={1000000} value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-2" />
+        {tooMuch && <p className="mt-1 text-xs text-muted-foreground">Max deposit is ₦1,000,000</p>}
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button variant="hero" disabled={!!busy || invalid} onClick={() => pay("paystack")}>{busy === "paystack" && <Loader2 className="animate-spin" />} Pay with Paystack</Button>
+          <Button variant="success" disabled={!!busy || invalid} onClick={() => pay("flutterwave")}>{busy === "flutterwave" && <Loader2 className="animate-spin" />} Pay with Flutterwave</Button>
         </div>
-      ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {items.map((o) => {
-            const mins = (now - new Date(o.created_at).getTime()) / 60000;
-            const left = Math.max(0, Math.ceil(15 * 60 - mins * 60));
-            const canCancel = !o.otp_code && (test.enabled || mins * 60 >= 20);
-            const busy = act.isPending && act.variables?.id === o.id;
-            return (
-              <div key={o.id} className="rounded-2xl border border-border bg-card p-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold">{flag(o.country_code)} {test.enabled && "TEST · "}{o.platform}</span>
-                  <span className="text-xs text-muted-foreground">{test.enabled ? dollars(Number(o.amount_paid)) : naira(o.amount_paid)}</span>
-                </div>
-                <p className="mt-3 font-mono text-2xl font-semibold">{o.phone_number}</p>
-                <div className="mt-4 rounded-xl border border-border bg-background p-4">
-                  <p className="flex items-center gap-2 text-xs uppercase tracking-wide text-muted-foreground"><Inbox className="h-3.5 w-3.5" /> OTP inbox</p>
-                  {o.otp_code ? (
-                    <div className="mt-2 flex items-center gap-2">
-                      <p className="break-all font-mono text-3xl font-bold tracking-widest text-success">{o.otp_code}</p>
-                      <button type="button" aria-label="Copy OTP code" className="shrink-0 rounded-lg border border-border p-1.5 text-muted-foreground hover:text-foreground" onClick={() => { void navigator.clipboard.writeText(o.otp_code!); toast.success("Copied"); }}><Copy className="h-4 w-4" /></button>
-                    </div>
-                  ) : (
-                    <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Waiting for SMS code… <span className={`ml-auto font-mono font-bold ${left < 120 ? "text-destructive" : "text-success"}`}>{String(Math.floor(left / 60)).padStart(2, "0")}:{String(left % 60).padStart(2, "0")}</span></p>
-                  )}
-                </div>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <Button size="sm" variant="secondary" onClick={() => { navigator.clipboard.writeText(o.phone_number); toast.success("Number copied"); }}><Copy /> Copy number</Button>
-                  {o.otp_code && <Button size="sm" variant="success" disabled={busy} onClick={() => act.mutate({ id: o.id, kind: "complete" })}><CheckCircle2 /> Mark completed</Button>}
-                  {!o.otp_code && <Button size="sm" variant="outline" disabled={!canCancel || busy} title={canCancel ? "" : "Available 20 seconds after purchase"} onClick={() => act.mutate({ id: o.id, kind: "cancel" })}>
-                    <RotateCcw /> Cancel & refund
-                  </Button>}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
+      </div>
+      <TxList txs={txs.data} loading={txs.isLoading} />
+      <DepositHelp />
     </div>
   );
 }
