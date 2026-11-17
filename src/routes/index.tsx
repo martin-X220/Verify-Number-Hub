@@ -31,13 +31,13 @@ const PLATS = ["WhatsApp", "Telegram", "Instagram", "TikTok", "Gmail"];
 function Landing() {
   return (
     <div className="min-h-dvh">
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
+      <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5" style={{ paddingTop: 'max(28px, env(safe-area-inset-top) + 16px)' }}>
         <Logo />
         <Button asChild variant="outline" size="sm"><Link to="/auth">Sign in</Link></Button>
       </header>
       <section className="mx-auto max-w-6xl px-5 pb-16 pt-10 md:pt-20">
         <div className="max-w-3xl">
-          <span className="rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground">{flag("NG")} {flag("US")} {flag("GB")} {flag("GH")} Powered by 5sim - Real Numbers</span>
+          <span className="rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground">{flag("NG")} {flag("US")} {flag("GB")} {flag("GH")} 200+Countries - Real Numbers</span>
           <h1 className="mt-6 text-4xl font-extrabold leading-tight md:text-6xl">
             Verify Any App In Seconds. <span className="text-gradient-brand">No SIM Needed.</span>
           </h1>
@@ -48,7 +48,7 @@ function Landing() {
           </div>
         </div>
         <div className="mt-10 flex max-w-md items-center justify-between border-y border-border py-5">
-          {[["200+", "Countries"], ["5 Sec", "Avg. Delivery"], ["24/7", "Support"]].map(([v, l], i) => (
+          {[['200+', 'Countries'], ['5 Sec', 'Avg. Delivery'], ['24/7', 'Support']].map(([v, l], i) => (
             <div key={l} className="flex flex-1 items-center">
               {i > 0 && <div className="h-10 w-px bg-border" />}
               <div className="flex-1 text-center"><p className="text-2xl font-black text-foreground md:text-3xl">{v}</p><p className="mt-1 text-xs text-muted-foreground">{l}</p></div>
