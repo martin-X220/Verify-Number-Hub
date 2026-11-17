@@ -85,7 +85,7 @@ function ShellContent({ children }: { children: ReactNode }) {
         <button onClick={signOut} className={linkCls}><LogOut className="h-4 w-4" /> Sign out</button>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col" style={{ paddingTop: "max(24px, env(safe-area-inset-top) + 16px)" }}>
         <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-border bg-background/85 px-3 pb-3 pt-safe sm:px-4 backdrop-blur md:px-8">
           <Link to="/dashboard" className="shrink-0 md:hidden"><Logo /></Link>
           <span className="hidden text-sm text-muted-foreground md:block">{data?.profile?.email}</span>
