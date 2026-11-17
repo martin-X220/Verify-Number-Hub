@@ -11,7 +11,7 @@ export function verifiedPaystackTransaction(value: unknown, reference: string, u
   if (!value || typeof value !== "object") return null;
   const result = value as { status?: unknown; data?: Partial<PaystackTransaction> };
   const tx = result.data;
-  if (result.status !== true || !tx || tx.status !== "success" || tx.domain !== "test" || tx.reference !== reference ||
+  if (result.status !== true || !tx || tx.status !== "success" || tx.reference !== reference ||
     !reference.startsWith("PSK_") || tx.currency !== "NGN" || typeof tx.amount !== "number" || !Number.isSafeInteger(tx.amount) || tx.amount <= 0 ||
     !tx.metadata?.user_id || (userId !== undefined && tx.metadata.user_id !== userId)) return null;
   return tx as PaystackTransaction;
