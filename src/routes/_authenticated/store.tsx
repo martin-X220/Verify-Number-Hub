@@ -37,7 +37,7 @@ function liveCounts(data: unknown): Map<string, number> {
     if (Array.isArray(value)) { value.forEach(visit); return; }
     if (!value || typeof value !== "object") return;
     const item = value as Record<string, unknown>;
-    if (typeof item.id === "string" && Number.isFinite(Number(item.count))) counts.set(item.id, Number(item.count));
+    if (typeof item.id === "string" && item.count !== null && item.count !== undefined && item.count !== "" && Number.isFinite(Number(item.count))) counts.set(item.id, Number(item.count));
     for (const child of Object.values(item)) if (child && typeof child === "object") visit(child);
   };
   visit(data);
@@ -74,10 +74,10 @@ function StorePage() {
     const refreshCounts = async () => {
       try {
         const response = await fetch("/api/5sim-prices");
-        if (!response.ok) return;
+        if (!response.ok) throw new Error("Could not load stock counts");
         const counts = liveCounts(await response.json());
         if (active) setStockCounts(counts);
-      } catch { /* Keep cached products and the available fallback badge offline. */ }
+      } catch { if (active) setStockCounts(new Map()); }
     };
     void refreshCounts();
     const interval = window.setInterval(refreshCounts, 60000);
@@ -138,15 +138,17 @@ function StorePage() {
       ) : !items?.length ? null : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((n) => {
-            const count = stockCounts.get(n.id) ?? ("count" in n ? n.count : undefined);
-            const badgeText = count == null ? "In Stock • Available" : `In Stock • ${count} available`;
-            const badgeColor = count == null || count >= 2000 ? "text-green-600" : "text-red-600";
+            const count = stockCounts.get(n.id);
+            const inStockColor = count !== undefined && count < 2000 ? "#FF5A5A" : "#2EEA8A";
             return (
               <div key={n.id} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card p-5 transition hover:border-primary">
                 <div className="flex items-center justify-between">
                   <div className="flex min-w-0 items-center gap-2">
                     <span className="text-3xl">{flag(n.country_code)}</span>
-                    {n.id.startsWith("5SIM-") && <span className={`whitespace-nowrap text-xs font-semibold ${badgeColor}`}>{badgeText}</span>}
+                    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-semibold" style={{ color: inStockColor }}>
+                      <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: inStockColor }} />
+                      {count === undefined ? "In Stock • Available" : `In Stock • ${count} available`}
+                    </span>
                   </div>
                   <span className="rounded-full bg-primary/15 px-2.5 py-1 text-xs font-semibold text-primary">{test.enabled && "TEST · "}{n.platform}</span>
                 </div>
