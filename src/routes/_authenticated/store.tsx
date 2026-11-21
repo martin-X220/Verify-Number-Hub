@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,6 +19,30 @@ export const Route = createFileRoute("/_authenticated/store")({
 });
 
 const selectCls = "h-10 rounded-lg border border-input bg-card px-3 text-sm";
+const supplierCacheKey = "verify-number-hub:supplier-stock";
+
+type SupplierItem = { id: string; country_code: string; platform: string; masked_number: string; price: number; count?: number };
+
+function cachedSupplierStock(): SupplierItem[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const cached = JSON.parse(window.localStorage.getItem(supplierCacheKey) ?? "[]");
+    return Array.isArray(cached) ? cached : [];
+  } catch { return []; }
+}
+
+function liveCounts(data: unknown): Map<string, number> {
+  const counts = new Map<string, number>();
+  const visit = (value: unknown) => {
+    if (Array.isArray(value)) { value.forEach(visit); return; }
+    if (!value || typeof value !== "object") return;
+    const item = value as Record<string, unknown>;
+    if (typeof item.id === "string" && Number.isFinite(Number(item.count))) counts.set(item.id, Number(item.count));
+    for (const child of Object.values(item)) if (child && typeof child === "object") visit(child);
+  };
+  visit(data);
+  return counts;
+}
 
 function StorePage() {
   const test = useTestMode();
@@ -29,7 +53,36 @@ function StorePage() {
   const navigate = useNavigate();
   const supplierList = useServerFn(listSupplierStock);
   const supplierBuy = useServerFn(buySupplierNumber);
-  const supplier = useQuery({ queryKey: ["supplier-stock"], enabled: test.ready && !test.enabled, queryFn: () => supplierList(), refetchInterval: 60000 });
+  const supplier = useQuery({
+    queryKey: ["supplier-stock"],
+    enabled: test.ready && !test.enabled,
+    queryFn: () => supplierList(),
+    initialData: cachedSupplierStock,
+    refetchInterval: 60000,
+  });
+  const [stockCounts, setStockCounts] = useState<Map<string, number>>(() => new Map());
+
+  useEffect(() => {
+    if (supplier.data?.length) {
+      try { window.localStorage.setItem(supplierCacheKey, JSON.stringify(supplier.data)); } catch { /* Storage may be unavailable. */ }
+    }
+  }, [supplier.data]);
+
+  useEffect(() => {
+    if (!test.ready || test.enabled) return;
+    let active = true;
+    const refreshCounts = async () => {
+      try {
+        const response = await fetch("/api/5sim-prices");
+        if (!response.ok) return;
+        const counts = liveCounts(await response.json());
+        if (active) setStockCounts(counts);
+      } catch { /* Keep cached products and the available fallback badge offline. */ }
+    };
+    void refreshCounts();
+    const interval = window.setInterval(refreshCounts, 60000);
+    return () => { active = false; window.clearInterval(interval); };
+  }, [test.ready, test.enabled]);
 
   const list = useQuery({
     queryKey: ["store", platform, country],
@@ -80,31 +133,34 @@ function StorePage() {
           {COUNTRY_LIST.map(({ name, dial }) => <option key={name} value={COUNTRY_CODES[name]}>{name} ({dial})</option>)}
         </select>
       </div>
-      {!test.enabled && supplier.error && <p role="alert" className="mb-4 text-sm text-destructive">{errMsg(supplier.error)}</p>}
-      {!test.ready || (!test.enabled && (list.isLoading || supplier.isLoading)) ? (
+      {!test.ready || (!test.enabled && list.isLoading) ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{[...Array(6)].map((_, i) => <div key={i} className="h-40 animate-pulse rounded-2xl bg-muted" />)}</div>
-      ) : !test.enabled && list.error && !items.length ? (
-        <p className="text-destructive">{errMsg(list.error)}</p>
-      ) : !items?.length ? (
-        <p className="rounded-xl border border-dashed border-border p-10 text-center text-muted-foreground">No numbers available for this filter.</p>
-      ) : (
+      ) : !items?.length ? null : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((n) => (
-            <div key={n.id} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card p-5 transition hover:border-primary">
-              <div className="flex items-center justify-between">
-                <span className="text-3xl">{flag(n.country_code)}</span>
-                <span className="rounded-full bg-primary/15 px-2.5 py-1 text-xs font-semibold text-primary">{test.enabled && "TEST · "}{n.platform}</span>
+          {items.map((n) => {
+            const count = stockCounts.get(n.id) ?? ("count" in n ? n.count : undefined);
+            const badgeText = count == null ? "In Stock • Available" : `In Stock • ${count} available`;
+            const badgeColor = count == null || count >= 2000 ? "text-green-600" : "text-red-600";
+            return (
+              <div key={n.id} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card p-5 transition hover:border-primary">
+                <div className="flex items-center justify-between">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="text-3xl">{flag(n.country_code)}</span>
+                    {n.id.startsWith("5SIM-") && <span className={`whitespace-nowrap text-xs font-semibold ${badgeColor}`}>{badgeText}</span>}
+                  </div>
+                  <span className="rounded-full bg-primary/15 px-2.5 py-1 text-xs font-semibold text-primary">{test.enabled && "TEST · "}{n.platform}</span>
+                </div>
+                <p className="mt-4 truncate font-mono text-lg">{n.masked_number}</p>
+                <p className="text-xs text-muted-foreground">{COUNTRIES[n.country_code] ?? n.country_code}</p>
+                <div className="mt-4 flex items-center justify-between">
+                  <span className="text-xl font-bold text-success">{test.enabled ? dollars(Number(n.price)) : naira(n.price)}</span>
+                  <Button variant="hero" size="sm" disabled={buy.isPending} onClick={() => buy.mutate(n.id)}>
+                    {buy.isPending && buy.variables === n.id && <Loader2 className="animate-spin" />} Buy
+                  </Button>
+                </div>
               </div>
-              <p className="mt-4 truncate font-mono text-lg">{n.masked_number}</p>
-              <p className="text-xs text-muted-foreground">{COUNTRIES[n.country_code] ?? n.country_code}</p>
-              <div className="mt-4 flex items-center justify-between">
-                <span className="text-xl font-bold text-success">{test.enabled ? dollars(Number(n.price)) : naira(n.price)}</span>
-                <Button variant="hero" size="sm" disabled={buy.isPending} onClick={() => buy.mutate(n.id)}>
-                  {buy.isPending && buy.variables === n.id && <Loader2 className="animate-spin" />} Buy
-                </Button>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
