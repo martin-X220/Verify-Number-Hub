@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { TxList } from "@/components/TxList";
 import { naira } from "@/lib/format";
 
-export const Route = createFileRoute("/_authenticated/dashboard")({
+export const Route = createFileRoute("/_authenticated/wallet")({
   head: () => ({ meta: [{ title: "Dashboard — Verify Number Hub" }, { name: "description", content: "Your wallet and active numbers." }, { property: "og:title", content: "Dashboard — Verify Number Hub" }, { property: "og:description", content: "Your wallet and active numbers." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Dashboard,
 });
