@@ -37,3 +37,8 @@
 - [ ] README + .env.example for code ownership; rename leftovers
 - [ ] Admin Live Balance page
 - [ ] Native store apps (blocked: cannot build Android/iOS binaries here)
+
+## SEO review and preview repair
+- [x] Repair corrupted route files and verify the preview (build OK, 14 tests pass, signed-in pages checked).
+- [x] Verify stale heading, social-title and sitemap findings; all three already corrected in source/live HTML and recorded fixed.
+- [ ] Verify Google Search Console ownership and submit the public sitemap (publish approval may be required).

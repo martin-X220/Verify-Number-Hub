@@ -14,4 +14,14 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+
+  it.each(["dashboard", "wallet", "numbers"])("matches /%s beneath the authenticated layout", (page) => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    const matches = router.matchRoutes(`/${page}`);
+    expect(matches.map((match) => match.routeId)).toEqual([
+      rootRouteId,
+      "/_authenticated",
+      `/_authenticated/${page}`,
+    ]);
+  });
 });

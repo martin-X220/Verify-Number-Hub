@@ -14,7 +14,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { listSupplierStock, buySupplierNumber } from "@/lib/fivesim.functions";
 
 export const Route = createFileRoute("/_authenticated/store")({
-  head: () => ({ meta: [{ title: "Store — Verify Number Hub" }, { name: "description", content: "Browse available virtual numbers." }, { property: "og:title", content: "Store — Verify Number Hub" }, { property: "og:description", content: "Browse available virtual numbers." }, { property: "og:type", content: "website" }, { name: "robots", content: "noindex, nofollow" }] }),
+  head: () => ({ meta: [{ title: "Store — Verify Number Hub" }, { name: "description", content: "Browse available virtual numbers." }, { property: "og:title", content: "Store — Verify Number Hub" }, { property: "og:description", content: "Browse available virtual numbers." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex, nofollow" }] }),
   component: StorePage,
 });
 
@@ -37,7 +37,9 @@ function liveCounts(data: unknown): Map<string, number> {
     if (Array.isArray(value)) { value.forEach(visit); return; }
     if (!value || typeof value !== "object") return;
     const item = value as Record<string, unknown>;
-    if (typeof item.id === "string" && item.count !== null && item.count !== undefined && item.count !== "" && Number.isFinite(Number(item.count))) counts.set(item.id, Number(item.count));
+    const id = item["id"];
+    const count = item["count"];
+    if (typeof id === "string" && count !== null && count !== undefined && count !== "" && Number.isFinite(Number(count))) counts.set(id, Number(count));
     for (const child of Object.values(item)) if (child && typeof child === "object") visit(child);
   };
   visit(data);

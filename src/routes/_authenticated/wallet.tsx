@@ -1,61 +1,86 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { Plus, Smartphone, Store } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAccount } from "@/hooks/use-account";
+import { initDeposit, verifyDeposit } from "@/lib/payments.functions";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { PageTitle } from "@/components/AppShell";
 import { TxList } from "@/components/TxList";
-import { naira } from "@/lib/format";
+import { DepositHelp } from "@/components/DepositHelp";
 
 export const Route = createFileRoute("/_authenticated/wallet")({
-  head: () => ({ meta: [{ title: "Dashboard — Verify Number Hub" }, { name: "description", content: "Your wallet and active numbers." }, { property: "og:title", content: "Dashboard — Verify Number Hub" }, { property: "og:description", content: "Your wallet and active numbers." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
-  component: Dashboard,
+  head: () => ({ meta: [{ title: "Wallet — Verify Number Hub" }, { name: "description", content: "Deposit funds and view transactions." }, { property: "og:title", content: "Wallet — Verify Number Hub" }, { property: "og:description", content: "Deposit funds and view transactions." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  component: WalletPage,
+  validateSearch: (search: Record<string, unknown>): { ref?: string } => typeof search["ref"] === "string" ? { ref: search["ref"] } : {},
 });
 
-function Dashboard() {
-  const { data: acct } = useAccount();
+function WalletPage() {
+  const [amount, setAmount] = useState("1000");
+  const [busy, setBusy] = useState<string | null>(null);
+  const start = useServerFn(initDeposit);
+  const verify = useServerFn(verifyDeposit);
+  const qc = useQueryClient();
+  const { ref } = Route.useSearch();
+  const checked = useRef<string | null>(null);
+  const [verification, setVerification] = useState<{ success: boolean; message: string } | null>(null);
+  useEffect(() => {
+    if (!ref?.startsWith("PSK_") || checked.current === ref) return;
+    checked.current = ref;
+    setBusy("verification");
+    verify({ data: { reference: ref } }).then(() => {
+      setVerification({ success: true, message: "Payment verified successfully. Your wallet has been credited." });
+      toast.success("Payment verified successfully. Your wallet has been credited.");
+      qc.invalidateQueries();
+    }).catch((error: unknown) => {
+      const message = error instanceof Error ? error.message : "Payment verification failed. Please try again.";
+      setVerification({ success: false, message });
+      toast.error(message);
+    }).finally(() => setBusy(null));
+  }, [ref, verify, qc]);
   const txs = useQuery({
-    queryKey: ["txs", "recent"],
+    queryKey: ["txs", "all"],
     queryFn: async () => {
       const { data: userData, error: userError } = await supabase.auth.getUser();
       if (userError || !userData.user) throw new Error("Unauthorized");
-      const { data, error } = await supabase.from("wallet_transactions").select("*").eq("user_id", userData.user.id).order("created_at", { ascending: false }).limit(5);
+      const { data, error } = await supabase.from("wallet_transactions").select("*").eq("user_id", userData.user.id).order("created_at", { ascending: false }).limit(100);
       if (error) throw error;
       return data;
     },
   });
-  const active = useQuery({
-    queryKey: ["orders", "activeCount"],
-    queryFn: async () => {
-      const { data: userData, error: userError } = await supabase.auth.getUser();
-      if (userError || !userData.user) throw new Error("Unauthorized");
-      const { count, error } = await supabase.from("orders").select("id", { count: "exact", head: true }).eq("user_id", userData.user.id).eq("status", "active");
-      if (error) throw error;
-      return count ?? 0;
-    },
-  });
+
+  const tooMuch = Number(amount) > 1_000_000;
+  const invalid = Number(amount) < 100 || tooMuch;
+  async function pay(provider: "paystack" | "flutterwave") {
+    setBusy(provider);
+    try {
+      const r = await start({ data: { provider, amount: Number(amount), origin: window.location.origin } });
+      window.location.href = r.url;
+    } catch (e) {
+      toast.error((e as Error).message);
+      setBusy(null);
+    }
+  }
 
   return (
     <div className="space-y-6">
-      <div className="rounded-3xl bg-gradient-card p-6 shadow-glow md:p-8">
-        <p className="text-sm text-foreground/70">Hi {acct?.profile?.full_name || "there"} · Wallet balance</p>
-        <p className="mt-2 font-display text-4xl font-extrabold md:text-5xl">{naira(acct?.profile?.wallet_balance)}</p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Button asChild variant="success"><Link to="/wallet"><Plus /> Deposit</Link></Button>
-          <Button asChild variant="secondary"><Link to="/store"><Store /> Buy number</Link></Button>
+      <PageTitle title="Wallet" sub="Your balance is credited once the payment provider confirms the payment." />
+      {busy === "verification" && <p role="status" className="flex items-center gap-2 text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Verifying payment…</p>}
+      {verification && <p role="status" className={verification.success ? "text-success" : "text-destructive"}>{verification.message}</p>}
+      <div className="rounded-2xl border border-border bg-card p-5">
+        <label className="text-sm text-muted-foreground">Amount (₦, min 100, max 1,000,000)</label>
+        <Input type="number" min={100} max={1000000} value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-2" />
+        {tooMuch && <p className="mt-1 text-xs text-muted-foreground">Max deposit is ₦1,000,000</p>}
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button variant="hero" disabled={!!busy || invalid} onClick={() => pay("paystack")}>{busy === "paystack" && <Loader2 className="animate-spin" />} Pay with Paystack</Button>
+          <Button variant="success" disabled={!!busy || invalid} onClick={() => pay("flutterwave")}>{busy === "flutterwave" && <Loader2 className="animate-spin" />} Pay with Flutterwave</Button>
         </div>
       </div>
-      <Link to="/numbers" className="flex items-center justify-between rounded-2xl border border-border bg-card p-5 hover:border-primary">
-        <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/15 text-primary"><Smartphone className="h-5 w-5" /></span>
-          <div><p className="text-sm text-muted-foreground">Active numbers</p><p className="text-2xl font-bold">{active.data ?? "–"}</p></div>
-        </div>
-        <span className="text-sm text-primary">View →</span>
-      </Link>
-      <div>
-        <h2 className="mb-3 text-lg font-semibold">Recent transactions</h2>
-        <TxList txs={txs.data} loading={txs.isLoading} />
-      </div>
+      <TxList txs={txs.data} loading={txs.isLoading} />
+      <DepositHelp />
     </div>
   );
 }
