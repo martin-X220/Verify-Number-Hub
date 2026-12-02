@@ -24,6 +24,7 @@ export type Database = {
           reference: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           balance_after: number
@@ -53,6 +54,7 @@ export type Database = {
           user_id: string
           verified_at: string
         }
+        ComputedFields: never
         Insert: {
           account_name: string
           account_number: string
@@ -81,6 +83,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_minor: number
           created_at?: string
@@ -115,6 +118,7 @@ export type Database = {
           sold_to_user_id: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           country_code: string
           created_at?: string
@@ -157,6 +161,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_paid: number
           country_code: string
@@ -198,6 +203,7 @@ export type Database = {
           amount: number
           key: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           key: string
@@ -205,6 +211,47 @@ export type Database = {
         Update: {
           amount?: number
           key?: string
+        }
+        Relationships: []
+      }
+      price_cache: {
+        Row: {
+          cache_key: string
+          data: Json | null
+          refresh_until: string | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cache_key: string
+          data?: Json | null
+          refresh_until?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          cache_key?: string
+          data?: Json | null
+          refresh_until?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      price_overrides: {
+        Row: {
+          offer_id: string
+          sell_price: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          offer_id: string
+          sell_price: number
+          updated_at?: string
+        }
+        Update: {
+          offer_id?: string
+          sell_price?: number
+          updated_at?: string
         }
         Relationships: []
       }
@@ -216,6 +263,7 @@ export type Database = {
           markup_percent: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           exchange_rate?: number
           id?: number
@@ -240,6 +288,7 @@ export type Database = {
           min_cost: number
           sell_price: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -270,6 +319,7 @@ export type Database = {
           suspended: boolean
           wallet_balance: number
         }
+        ComputedFields: never
         Insert: {
           accepted_rules_version?: number | null
           created_at?: string
@@ -313,6 +363,7 @@ export type Database = {
           supplier_cost: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           country_code: string
           created_at?: string
@@ -352,6 +403,7 @@ export type Database = {
           sender_name: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -376,6 +428,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -398,6 +451,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           balance_after: number
@@ -433,6 +487,7 @@ export type Database = {
           transfer_reference: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           account_name: string
           account_number: string
@@ -479,13 +534,16 @@ export type Database = {
       }
       _refund_order: { Args: { _order_id: string }; Returns: undefined }
       accept_rules: { Args: { _version: number }; Returns: undefined }
-      admin_balance_breakdown: { Args: never; Returns: Json }
+      admin_balance_breakdown: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_ledger_withdrawal: {
         Args: { _amount: number; _reference: string; _reverse: boolean }
         Returns: undefined
       }
       admin_list_users: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           created_at: string
           email: string
@@ -506,9 +564,9 @@ export type Database = {
         Args: { _order_id: string; _otp: string }
         Returns: undefined
       }
-      admin_stats: { Args: never; Returns: Json }
+      admin_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_support_inbox: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           email: string
           last_at: string
@@ -520,6 +578,7 @@ export type Database = {
       }
       buy_number: { Args: { _number_id: string }; Returns: string }
       cancel_order: { Args: { _order_id: string }; Returns: undefined }
+      claim_price_refresh: { Args: { _key: string }; Returns: boolean }
       complete_order: { Args: { _order_id: string }; Returns: undefined }
       credit_deposit: {
         Args: { _amount: number; _reference: string; _user_id: string }
@@ -552,7 +611,7 @@ export type Database = {
       }
       price_for_cost: { Args: { _cost: number }; Returns: number }
       refund_supplier_purchase: { Args: { _id: string }; Returns: boolean }
-      release_stale_locks: { Args: never; Returns: number }
+      release_stale_locks: { Args: Record<PropertyKey, never>; Returns: number }
       request_verified_withdrawal: {
         Args: { _amount: number }
         Returns: string

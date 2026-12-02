@@ -42,3 +42,16 @@
 - [x] Repair corrupted route files and verify the preview (build OK, 14 tests pass, signed-in pages checked).
 - [x] Verify stale heading, social-title and sitemap findings; all three already corrected in source/live HTML and recorded fixed.
 - [x] Verify Google Search Console ownership and submit the public sitemap; published META tag, Google confirmed siteOwner, sitemap submission accepted.
+
+## Combined 5sim repair (December 2)
+- [ ] Live catalog independent of balance; England mapping, supplier metrics and stock badges
+- [ ] Shared five-minute price cache, request deduplication and refresh controls
+- [ ] Admin editable pricing/overrides (waiting: conflicting formula answer)
+- [ ] Vendor selection tests; real balance and currency evidence
+- [ ] My Numbers active-only completion and safe single refunds/history
+- [ ] Refund log/reversals, API logs, purchase/sale reconciliation (waiting: revenue timing answer)
+- [ ] Review nine pending orders before deletion; never delete uncertain real allocations
+- [ ] Admin Live Balance and verified payout flow
+- [ ] Login cooldown from upload; explain server-side protection limits
+- [ ] Publish after checks; install guide with existing icon (native binaries unsupported here)
+- [ ] Real purchase/SMS verification (requires permission to spend and usable wallet/supplier funds)
