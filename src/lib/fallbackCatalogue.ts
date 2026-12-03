@@ -1,4 +1,5 @@
 import { COUNTRY_CODES } from "@/data/countries";
+import { countryAliasVariants, normalizeCountry } from "@/lib/countryAliases";
 
 export type FallbackCatalogueItem = {
   id: string;
@@ -34,4 +35,6 @@ export const fallbackCatalogue: FallbackCatalogueItem[] = COUNTRIES.flatMap(([co
   fallback: true as const,
 })));
 
-export const FALLBACK_COUNTRY_CODES = Object.keys(dialByIso);
+export const FALLBACK_COUNTRY_CODES = [...new Set(COUNTRIES.map(([, code]) => normalizeCountry(code)))];
+export const FALLBACK_COUNTRY_BY_ISO = Object.fromEntries(COUNTRIES.map(([name, code]) => [code, normalizeCountry(code)]));
+export const FALLBACK_COUNTRY_VARIANTS = countryAliasVariants;

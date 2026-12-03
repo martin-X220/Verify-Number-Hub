@@ -1,0 +1,54 @@
+import { COUNTRIES, COUNTRY_CODES } from "@/data/countries";
+
+const slug = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+// 5sim catalog slugs are canonical values; aliases keep UI country names/ISO codes intact.
+export const COUNTRY_ALIASES: Record<string, string[]> = {
+  england: ["england", "unitedkingdom", "uk", "greatbritain", "gb", "britain"],
+  france: ["france", "fr"],
+  usa: ["usa", "unitedstates", "us", "america"],
+  russia: ["russia", "russianfederation", "ru"],
+  czech: ["czech", "czechrepublic", "czechia", "cz"],
+  ivorycoast: ["ivorycoast", "cotedivoire", "ci"],
+  southkorea: ["southkorea", "republicofkorea", "kr"],
+  northkorea: ["northkorea", "dprk", "kp"],
+  drcongo: ["drcongo", "democraticrepublicofthecongo", "cd"],
+  congo: ["congo", "republicofthecongo", "cg"],
+  macao: ["macao", "macau", "mo"],
+  myanmar: ["myanmar", "burma", "mm"],
+  turkey: ["turkey", "türkiye", "tr"],
+  netherlands: ["netherlands", "holland", "nl"],
+  unitedarabemirates: ["unitedarabemirates", "uae", "ae"],
+  vietnam: ["vietnam", "vietnameserepublic", "vn"],
+};
+
+const aliasToSlug = new Map<string, string>();
+for (const [canonical, aliases] of Object.entries(COUNTRY_ALIASES)) {
+  aliasToSlug.set(slug(canonical), canonical);
+  for (const alias of aliases) aliasToSlug.set(slug(alias), canonical);
+}
+for (const country of COUNTRIES) {
+  const iso = COUNTRY_CODES[country.name];
+  const normalizedName = slug(country.name);
+  const canonical = aliasToSlug.get(normalizedName) ?? normalizedName;
+  aliasToSlug.set(normalizedName, canonical);
+  if (iso) aliasToSlug.set(slug(iso), canonical);
+}
+
+/** Resolve display names, ISO codes, and common aliases to the 5sim catalog slug. */
+export function normalizeCountry(value: string): string {
+  const normalized = slug(value.trim());
+  return aliasToSlug.get(normalized) ?? normalized;
+}
+
+/** Alias variants ordered with the canonical 5sim slug first. */
+export function countryAliasVariants(value: string): string[] {
+  const canonical = normalizeCountry(value);
+  const aliases = COUNTRY_ALIASES[canonical] ?? [canonical];
+  return [...new Set([canonical, ...aliases.map(slug)])];
+}
+
+export function countrySearchTerms(value: string): string[] {
+  const canonical = normalizeCountry(value);
+  return [...new Set([slug(value), canonical, ...(COUNTRY_ALIASES[canonical] ?? []).map(slug)])];
+}
