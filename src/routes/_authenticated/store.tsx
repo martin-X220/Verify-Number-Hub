@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { useDebouncedCallback } from "use-debounce";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,7 +13,7 @@ import { COUNTRIES as COUNTRY_LIST, COUNTRY_CODES } from "@/data/countries";
 import { useTestMode } from "@/components/TestModeProvider";
 import { demoInventory, dollars } from "@/lib/demo-numbers";
 import { fallbackCatalogue, type FallbackCatalogueItem, FALLBACK_DIAL_BY_ISO } from "@/lib/fallbackCatalogue";
-import { countrySearchTerms, normalizeCountry } from "@/lib/countryAliases";
+import { matchesCountryServiceSearch, normalizeCountry } from "@/lib/countryAliases";
 import { PageErrorBoundary } from "@/components/PageErrorBoundary";
 import { listSupplierStock, buySupplierNumber } from "@/lib/fivesim.functions";
 
@@ -87,7 +88,6 @@ function StoreContent() {
     const key = `${normalizeCountry(row.country_code)}|${String(row.service_code).toLowerCase()}`;
     counts.set(key, (counts.get(key) ?? 0) + Number(row.stock_count));
   }
-  // Live supplier counts come from the same API inventory used by the supplier Buy handler.
   for (const item of supplier.data ?? []) {
     if (!item.id.startsWith("5SIM-")) continue;
     const [, service = "", countrySlug = ""] = item.id.split("-");
@@ -97,15 +97,17 @@ function StoreContent() {
   }
 
   const matches = (item: { platform: string; country_code: string }) => (!platform || item.platform === platform) && (!country || item.country_code === country);
-  const normalizedQuery = search.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
   const searchMatch = (item: { country_code: string; platform: string }) => {
-    if (!normalizedQuery) return true;
-    const code = item.country_code.toUpperCase();
-    const canonical = normalizeCountry(code);
-    const countryName = fallbackCatalogue.find((entry) => entry.country_code === code)?.country_name ?? COUNTRY_LIST.find(({ name }) => COUNTRY_CODES[name] === code)?.name ?? COUNTRIES[code] ?? code;
-    const terms = [countryName, code, canonical, item.platform, FALLBACK_DIAL_BY_ISO[code] ?? "", ...countrySearchTerms(countryName), ...countrySearchTerms(code)]
-      .map((term) => term.toLowerCase().replace(/[^a-z0-9]/g, ""));
-    return terms.some((term) => term.includes(normalizedQuery) || normalizedQuery.includes(term));
+    const countryName = fallbackCatalogue.find((entry) => entry.country_code === item.country_code)?.country_name
+      ?? COUNTRY_LIST.find(({ name }) => COUNTRY_CODES[name] === item.country_code)?.name
+      ?? COUNTRIES[item.country_code] ?? item.country_code;
+    return matchesCountryServiceSearch({
+      query: search,
+      countryCode: item.country_code,
+      displayName: countryName,
+      serviceName: item.platform,
+      dialCode: FALLBACK_DIAL_BY_ISO[item.country_code],
+    });
   };
 
   const supplierItems = supplier.data ?? [];
@@ -117,6 +119,7 @@ function StoreContent() {
     if (!existing || item.id.startsWith("5SIM-") || (!existing.id.startsWith("5SIM-") && !item.fallback)) unique.set(key, item);
   }
   const sourceItems: StoreItem[] = test.enabled ? demoInventory() as StoreItem[] : [...unique.values()];
+  // Filter the full catalog before any list limiting/pagination is applied.
   const items = sourceItems.filter(matches).filter(searchMatch);
 
   const buy = useMutation({
@@ -154,7 +157,7 @@ function StoreContent() {
       <PageTitle title="Number store" sub="Live prices, instant codes." />
       <input type="search" className={`${selectCls} mb-2 w-full`} placeholder="Search country or service..." aria-label="Search country or service" value={search} onChange={(event) => { clearFailure(); setSearch(event.target.value); }} />
       <div className="mb-5 flex flex-wrap gap-2">
-        <select className={`${selectCls} min-w-0 max-w-full"`} value={platform} onChange={(event) => { clearFailure(); setPlatform(event.target.value); }} aria-label="Platform"><option value="">All platforms</option>{PLATFORMS.map((value) => <option key={value}>{value}</option>)}</select>
+        <select className={`${selectCls} min-w-0 max-w-full`} value={platform} onChange={(event) => { clearFailure(); setPlatform(event.target.value); }} aria-label="Platform"><option value="">All platforms</option>{PLATFORMS.map((value) => <option key={value}>{value}</option>)}</select>
         <select className={`${selectCls} min-w-0 max-w-full flex-1`} value={country} onChange={(event) => { clearFailure(); setCountry(event.target.value); }} aria-label="Country"><option value="">All countries</option>{COUNTRY_LIST.map(({ name, dial }) => <option key={name} value={COUNTRY_CODES[name]}>{name} ({dial})</option>)}</select>
       </div>
       {!test.ready ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{fallbackItems.filter(matches).filter(searchMatch).map((item) => <div key={item.id} className="h-40 animate-pulse rounded-2xl bg-muted" />)}</div>

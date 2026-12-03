@@ -5,7 +5,7 @@ const slug = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
 // 5sim's country slugs are canonical. Alias lists cover display names, common search forms, and ISO codes.
 export const COUNTRY_ALIASES: Record<string, string[]> = {
   england: ["england", "unitedkingdom", "uk", "greatbritain", "gb", "britain"],
-  france: ["france", "fr"],
+  france: ["france", "fr", "fx"],
   usa: ["usa", "unitedstates", "us", "america"],
   russia: ["russia", "russianfederation", "ru"],
   czech: ["czech", "czechrepublic", "czechia", "cz"],
@@ -56,4 +56,28 @@ export function countryAliasVariants(value: string): string[] {
 export function countrySearchTerms(value: string): string[] {
   const canonical = normalizeCountry(value);
   return [...new Set([slug(value), canonical, ...(COUNTRY_ALIASES[canonical] ?? []).map(slug)])];
+}
+
+/** Match a search against a country's visible name, 5sim slug, ISO/aliases, dial code, or service. */
+export function matchesCountryServiceSearch(input: {
+  query: string;
+  countryCode: string;
+  displayName: string;
+  serviceName: string;
+  dialCode?: string | null;
+}): boolean {
+  const query = slug(input.query.trim());
+  if (!query) return true;
+  const canonical = normalizeCountry(input.countryCode);
+  const terms = [
+    input.displayName,
+    input.countryCode,
+    canonical,
+    input.serviceName,
+    input.dialCode ?? "",
+    COUNTRY_DIAL_CODES[canonical] ?? "",
+    ...countrySearchTerms(input.displayName),
+    ...countrySearchTerms(input.countryCode),
+  ].map(slug).filter(Boolean);
+  return terms.some((term) => term.includes(query));
 }
