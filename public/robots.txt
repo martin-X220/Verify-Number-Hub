@@ -1,15 +1,4 @@
 User-agent: *
-Allow: /$
-Allow: /auth
-Allow: /terms
-Allow: /privacy
-Disallow: /admin
-Disallow: /dashboard
-Disallow: /wallet
-Disallow: /numbers
-Disallow: /store
-Disallow: /withdraw
-Disallow: /settings
-Disallow: /support
-
-Sitemap: https://verify-number-hub.lovable.app/sitemap.xml
+Allow: /
+Disallow: /admin/
+Sitemap: https://verifynumberhub.lovable.app/sitemap.xml

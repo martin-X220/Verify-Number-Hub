@@ -1,7 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { paymentReturnUrl } from "@/lib/payment-return";
+
+export const ALLOWED_ORIGINS = [
+  "https://verifynumberhub.lovable.app",
+  "https://verify-number-hub.lovable.app",
+  "http://localhost:5173",
+] as const;
+const FALLBACK_CALLBACK = "https://verifynumberhub.lovable.app/wallet";
 
 const Input = z.object({
   provider: z.enum(["paystack", "flutterwave"]),
@@ -19,7 +25,10 @@ export const initDeposit = createServerFn({ method: "POST" })
     const reference = data.provider === "paystack"
       ? data.reference ?? `VNH_${Date.now()}_${Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) => "abcdefghijklmnopqrstuvwxyz0123456789"[byte % 36]).join("")}`
       : `FLW_${crypto.randomUUID()}`;
-    const callback = paymentReturnUrl(data.origin, reference);
+    const callbackOrigin = (ALLOWED_ORIGINS as readonly string[]).includes(data.origin) ? data.origin : "https://verifynumberhub.lovable.app";
+    const callback = callbackOrigin === "https://verifynumberhub.lovable.app" && !ALLOWED_ORIGINS.includes(data.origin as (typeof ALLOWED_ORIGINS)[number])
+      ? FALLBACK_CALLBACK
+      : `${callbackOrigin}/wallet?ref=${encodeURIComponent(reference)}`;
 
     if (data.provider === "paystack") {
       const key = process.env["PAYSTACK_SECRET_KEY"];

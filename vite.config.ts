@@ -33,10 +33,11 @@ export default defineConfig({
           skipWaiting: true,
           runtimeCaching: [
             {
-              // Pages: always try the network first; fall back to the last copy, then the offline page.
+              // Keep public crawler files out of the navigation cache so they stay static assets.
               urlPattern: ({ request, url }) =>
                 request.mode === "navigate" &&
                 url.origin === self.location.origin &&
+                !["/robots.txt", "/sitemap.xml"].includes(url.pathname) &&
                 !url.pathname.startsWith("/~oauth") &&
                 !url.pathname.startsWith("/api/"),
               handler: "NetworkFirst",

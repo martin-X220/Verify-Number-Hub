@@ -8,13 +8,17 @@ export function ChatHistory({ msgs, mine, empty }: { msgs?: Msg[] | null | undef
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [msgs?.length]);
   return (
     <div className="flex h-[55vh] w-full min-w-0 flex-col gap-2 overflow-y-auto rounded-2xl border border-border bg-card p-3 sm:p-4">
-      {msgs?.map((c) => (
-        <div key={c.id} className={`max-w-[85%] break-words rounded-xl px-3 py-2 text-sm ${c.sender === mine ? "self-end bg-primary text-primary-foreground" : "self-start bg-secondary"}`}>
-          {c.sender !== mine && <p className="mb-0.5 text-[10px] font-semibold uppercase text-muted-foreground">{c.sender === "ai" ? "AI assistant" : c.sender === "admin" ? "Support team" : "User"}</p>}
-          <p className="whitespace-pre-wrap">{c.message}</p>
-          <p className="mt-1 text-[10px] opacity-70">{new Date(c.created_at).toLocaleString()}</p>
-        </div>
-      ))}
+      {msgs?.map((message) => {
+        const isAdmin = message.sender === "admin";
+        const isMine = message.sender === mine;
+        return (
+          <div key={message.id} className={`max-w-[85%] break-words rounded-xl px-3 py-2 text-sm ${isAdmin ? "border border-[#FF6F61]/40 bg-[#FF6F61]/15 text-foreground" : isMine ? "self-end bg-primary text-primary-foreground" : "self-start bg-secondary"}`}>
+            <p className={`mb-0.5 text-[10px] font-semibold uppercase ${isAdmin ? "text-[#FF6F61]" : "text-muted-foreground"}`}>{isAdmin ? "Admin" : message.sender === "ai" ? "AI assistant" : "User"}</p>
+            <p className="whitespace-pre-wrap">{message.message}</p>
+            <p className="mt-1 text-[10px] opacity-70">{new Date(message.created_at).toLocaleString()}</p>
+          </div>
+        );
+      })}
       {!msgs?.length && <p className="m-auto text-sm text-muted-foreground">{empty}</p>}
       <div ref={end} />
     </div>
