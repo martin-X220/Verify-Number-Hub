@@ -94,12 +94,12 @@ function AdminPage() {
   return (
     <div className="space-y-8">
       <PageTitle title="Admin" />
-      <div className="flex flex-wrap gap-2"><Link to="/admin/users"><Button variant="outline" size="sm">User management</Button></Link><Link to="/admin/pricing"><Button variant="outline" size="sm">5sim & pricing</Button></Link><Link to="/admin/support"><Button variant="outline" size="sm">Support inbox</Button></Link></div>
+      <div className="flex flex-wrap gap-2"><Link to="/admin/users"><Button variant="outline" size="sm">User management</Button></Link><Link to="/admin/pricing"><Button variant="outline" size="sm">5sim & pricing</Button></Link><Link to="/admin/support"><Button variant="outline" size="sm">Support inbox</Button></Link><Link to="/admin/deposits"><Button variant="outline" size="sm">Deposits</Button></Link></div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         {[["Users", stats.data?.["total_users"]], ["Revenue", naira(stats.data?.["total_revenue"])], ["Admin Bal", naira(stats.data?.["admin_balance"])], ["Available", stats.data?.["available_numbers"]], ["Pending payouts", stats.data?.["pending_withdrawals"]]].map(([l, v]) => (
           l === "Users"
             ? <Link key="users" to="/admin/users" className="rounded-xl border border-border bg-card p-4 hover:border-primary"><p className="text-xs text-muted-foreground">Users · manage</p><p className="text-xl font-bold">{v ?? "–"}</p></Link>
-            : <div key={String(l)} className="min-w-0 rounded-xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">{l}</p><p className="break-words text-lg font-bold sm:text-xl">{v ?? "–"}</p></div>
+            : <div key={String(l)} className="min-w-0 rounded-xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">{l}</p><p className="break-words text-lg font-bold">{v ?? "–"}</p></div>
         ))}
       </div>
 
@@ -156,11 +156,9 @@ function AdminPage() {
           {nums.data?.map((x) => edit?.id === x.id ? (
             <form key={x.id} className="grid gap-2 rounded-xl border border-primary bg-card p-3 sm:grid-cols-5" onSubmit={async (e) => { e.preventDefault(); await run(supabase.from("numbers_inventory").update({ phone_number: edit.phone.trim(), platform: edit.platform, price: Number(edit.price), status: edit.status }).eq("id", x.id), "Number updated"); setEdit(null); }}>
               <Input aria-label="Phone" required value={edit.phone} onChange={(e) => setEdit({ ...edit, phone: e.target.value })} />
-              <select aria-label="Platform" className="h-10 rounded-lg border border-input bg-card px-3 text-sm" value={edit.platform} onChange={(e) => setEdit({ ...edit, platform: e.target.value })}>
-                {[...new Set([edit.platform, ...PLATFORMS])].map((p) => <option key={p}>{p}</option>)}</select>
+              <select aria-label="Platform" className="h-10 rounded-lg border border-input bg-card px-3 text-sm" value={edit.platform} onChange={(e) => setEdit({ ...edit, platform: e.target.value })}>{[...new Set([edit.platform, ...PLATFORMS])].map((p) => <option key={p}>{p}</option>)}</select>
               <Input aria-label="Price" type="number" min={1} required value={edit.price} onChange={(e) => setEdit({ ...edit, price: e.target.value })} />
-              <select aria-label="Status" className="h-10 rounded-lg border border-input bg-card px-3 text-sm" value={edit.status} onChange={(e) => setEdit({ ...edit, status: e.target.value })}>
-                {["available", "sold"].map((s) => <option key={s}>{s}</option>)}</select>
+              <select aria-label="Status" className="h-10 rounded-lg border border-input bg-card px-3 text-sm" value={edit.status} onChange={(e) => setEdit({ ...edit, status: e.target.value })}>{["available", "sold"].map((s) => <option key={s}>{s}</option>)}</select>
               <span className="flex gap-2"><Button size="sm" variant="hero">Save</Button><Button size="sm" type="button" variant="outline" onClick={() => setEdit(null)}>Cancel</Button></span>
             </form>
           ) : (
@@ -181,14 +179,14 @@ function AdminPage() {
           const payout = w.status === "failed" ? "Failed (refunded)" : w.status !== "approved" ? "" : w.payout_status === "paid" ? "Paid" : w.payout_status === "failed" ? "approved - payout failed" : "payout processing";
           const starter = isStarterPayoutError(w.payout_error);
           return (
-          <div key={w.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card p-3 text-sm">
-            <span>{w.account_name} · {w.bank_name} {w.account_number} · {naira(w.amount)} · <b>{payout || w.status}</b>{w.payout_error && <span className="block text-xs text-destructive">{w.payout_error}</span>}{starter && <span className="block text-xs font-semibold text-warning">Upgrade Paystack from Starter to Business to enable payouts.</span>}</span>
-            {w.status === "pending" && <span className="flex gap-2">
-              <Button size="sm" variant="success" disabled={paying === w.id} onClick={() => pay(w.id, false)}>Approve</Button>
-              <Button size="sm" variant="destructive" disabled={paying === w.id} onClick={() => run(supabase.rpc("admin_review_withdrawal", { _id: w.id, _approve: false }), "Rejected & refunded")}>Reject</Button>
-            </span>}
-            {w.status === "approved" && w.payout_status === "failed" && !starter && <Button size="sm" variant="outline" disabled={paying === w.id} onClick={() => pay(w.id, true)}>Retry payout</Button>}
-          </div>);})}</div>
+            <div key={w.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card p-3 text-sm">
+              <span>{w.account_name} · {w.bank_name} {w.account_number} · {naira(w.amount)} · <b>{payout || w.status}</b>{w.payout_error && <span className="block text-xs text-destructive">{w.payout_error}</span>}{starter && <span className="block text-xs font-semibold text-warning">Upgrade Paystack from Starter to Business to enable payouts.</span>}</span>
+              {w.status === "pending" && <span className="flex gap-2">
+                <Button size="sm" variant="success" disabled={paying === w.id} onClick={() => pay(w.id, false)}>Approve</Button>
+                <Button size="sm" variant="destructive" disabled={paying === w.id} onClick={() => run(supabase.rpc("admin_review_withdrawal", { _id: w.id, _approve: false }), "Rejected & refunded")}>Reject</Button>
+              </span>}
+              {w.status === "approved" && w.payout_status === "failed" && !starter && <Button size="sm" variant="outline" disabled={paying === w.id} onClick={() => pay(w.id, true)}>Retry payout</Button>}
+            </div>);})}</div>
       </section>
 
       <section>
