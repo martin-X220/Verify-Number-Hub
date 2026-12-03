@@ -17,7 +17,7 @@ export const initDeposit = createServerFn({ method: "POST" })
     const email = (context.claims as { email?: string }).email;
     if (!email) throw new Error("Your account has no email address");
     const reference = `${data.provider === "paystack" ? "PSK" : "FLW"}_${crypto.randomUUID()}`;
-    const callback = paymentReturnUrl(data.origin, reference, process.env["NODE_ENV"] === "development");
+    const callback = paymentReturnUrl(data.origin, reference);
 
     if (data.provider === "paystack") {
       const key = process.env["PAYSTACK_SECRET_KEY"];
@@ -25,7 +25,7 @@ export const initDeposit = createServerFn({ method: "POST" })
       const res = await fetch("https://api.paystack.co/transaction/initialize", {
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ email, amount: Math.round(data.amount * 100), currency: "NGN", reference, callback_url: callback, metadata: { user_id: context.userId } }),
+        body: JSON.stringify({ email, amount: Math.round(data.amount * 100), currency: "NGN", reference, callback_url: callback, metadata: { user_id: context.userId, purpose: "wallet_deposit", email } }),
       });
       const j = (await res.json()) as { status: boolean; message: string; data?: { authorization_url: string } };
       if (!res.ok || !j.status || !j.data) throw new Error(j.message === "Invalid key" ? "Paystack key invalid - check PAYSTACK_SECRET_KEY in Secrets" : "Could not start Paystack payment");
@@ -56,13 +56,7 @@ export const verifyDeposit = createServerFn({ method: "POST" })
     if (!response.ok) throw new Error("Payment verification failed. Please try again.");
     const tx = verifiedPaystackTransaction(await response.json(), data.reference, context.userId);
     if (!tx) throw new Error("Payment was not successful. Your wallet has not been credited.");
-    // Only the provider-verified transaction owned by the caller may credit their wallet.
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.rpc("credit_deposit", { _user_id: context.userId, _amount: tx.amount / 100, _reference: data.reference });
-    if (error) {
-      // A simultaneous webhook can win the unique-reference race; confirm its persisted credit.
-      const { data: existing } = await context.supabase.from("wallet_transactions").select("id").eq("reference", data.reference).eq("user_id", context.userId).maybeSingle();
-      if (!existing) throw new Error("Payment verified, but the wallet update is pending. Please try again.");
-    }
-    return { success: true };
+    const { data: existing, error } = await context.supabase.from("wallet_transactions").select("id").eq("reference", data.reference).eq("user_id", context.userId).maybeSingle();
+    if (error) throw new Error("Payment verified. Wallet credit is still processing.");
+    return { success: true, credited: !!existing };
   });
