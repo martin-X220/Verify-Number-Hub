@@ -29,12 +29,6 @@ export const initDeposit = createServerFn({ method: "POST" })
       });
       const j = (await res.json()) as { status: boolean; message: string; data?: { authorization_url: string } };
       if (!res.ok || !j.status || !j.data) throw new Error(j.message === "Invalid key" ? "Paystack key invalid - check PAYSTACK_SECRET_KEY in Secrets" : "Could not start Paystack payment");
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { error } = await supabaseAdmin.from("pending_deposits").insert({ user_id: context.userId, reference, amount: data.amount, status: "pending" });
-      if (error) {
-        console.error("Could not record pending Paystack deposit", error);
-        throw new Error("Could not record deposit. Please try again.");
-      }
       return { url: j.data.authorization_url, reference };
     }
 

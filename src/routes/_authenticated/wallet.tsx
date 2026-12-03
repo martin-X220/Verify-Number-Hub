@@ -28,17 +28,18 @@ function WalletPage() {
   const checked = useRef<string | null>(null);
   const [verification, setVerification] = useState<{ success: boolean; message: string } | null>(null);
   useEffect(() => {
-    if (!ref?.startsWith("PSK_") || checked.current === ref) return;
-    checked.current = ref;
+    const reference = ref ?? (typeof window !== "undefined" ? window.localStorage.getItem("pending_paystack_reference") ?? undefined : undefined);
+    if (!reference?.startsWith("PSK_") || checked.current === reference) return;
+    checked.current = reference;
     setBusy("verification");
-    verify({ data: { reference: ref } }).then(() => {
-      setVerification({ success: true, message: "Payment verified successfully. Your wallet has been credited." });
-      toast.success("Payment verified successfully. Your wallet has been credited.");
+    verify({ data: { reference } }).then(() => {
+      setVerification({ success: true, message: "Payment verified. Wallet credit is handled securely by Paystack confirmation." });
+      toast.success("Payment verification complete.");
+      if (typeof window !== "undefined") window.localStorage.removeItem("pending_paystack_reference");
       qc.invalidateQueries();
     }).catch((error: unknown) => {
-      const message = error instanceof Error ? error.message : "Payment verification failed. Please try again.";
+      const message = error instanceof Error ? error.message : "Payment verification is still pending. Please refresh your balance shortly.";
       setVerification({ success: false, message });
-      toast.error(message);
     }).finally(() => setBusy(null));
   }, [ref, verify, qc]);
   const txs = useQuery({
@@ -58,6 +59,7 @@ function WalletPage() {
     setBusy(provider);
     try {
       const r = await start({ data: { provider, amount: Number(amount), origin: window.location.origin } });
+      if (provider === "paystack") window.localStorage.setItem("pending_paystack_reference", r.reference);
       window.location.href = r.url;
     } catch (e) {
       toast.error((e as Error).message);

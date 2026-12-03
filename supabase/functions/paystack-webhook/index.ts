@@ -31,17 +31,7 @@ Deno.serve(async (request: Request) => {
 
   const { data: existing, error: existingError } = await supabase.from("wallet_transactions").select("reference").eq("reference", reference).maybeSingle();
   if (existingError) return json({ error: "Could not check credit status" }, 500);
-  if (existing) {
-    await supabase.from("pending_deposits").update({ status: "completed" }).eq("reference", reference).eq("status", "pending");
-    return json({ status: "already_credited" });
-  }
-
-  const { data: pending, error: pendingError } = await supabase.from("pending_deposits").select("user_id, amount, status").eq("reference", reference).maybeSingle();
-  if (pendingError) return json({ error: "Could not load pending deposit" }, 500);
-  if (!pending || pending.status !== "pending") {
-    console.error("Paystack webhook has no pending deposit", { reference });
-    return json({ status: "ignored" });
-  }
+  if (existing) return json({ status: "already_credited" });
 
   let verificationResponse: Response;
   try {
@@ -55,34 +45,56 @@ Deno.serve(async (request: Request) => {
   if (!verificationResponse.ok) return json({ error: "Verification temporarily unavailable" }, 500);
   const verification = await verificationResponse.json().catch(() => null) as {
     status?: boolean;
-    data?: { status?: string; reference?: string; amount?: number; metadata?: { user_id?: string } };
+    data?: { status?: string; reference?: string; amount?: number; currency?: string; domain?: string; metadata?: { user_id?: string; purpose?: string } };
   } | null;
   const transaction = verification?.data;
+  const userId = transaction?.metadata?.user_id;
+  const amount = transaction?.amount;
   if (verification?.status !== true || transaction?.status !== "success" || transaction.reference !== reference ||
-    transaction.amount !== Math.round(Number(pending.amount) * 100) || transaction.metadata?.user_id !== pending.user_id) {
-    console.error("Paystack verified transaction does not match pending deposit", { reference });
+    transaction.currency !== "NGN" || transaction.metadata?.purpose !== "wallet_deposit" || !userId ||
+    !Number.isSafeInteger(amount) || !amount || amount <= 0) {
+    console.error("Paystack verified transaction is not a valid wallet deposit", { reference });
+    return json({ status: "mismatch" });
+  }
+
+  // pending_deposits is optional for deployments that have not applied its migration.
+  let pending: { user_id: string; amount: number; status: string } | null = null;
+  try {
+    const result = await supabase.from("pending_deposits").select("user_id, amount, status").eq("reference", reference).maybeSingle();
+    if (!result.error) pending = result.data;
+    else if (!(["42P01", "PGRST205"].includes(result.error.code ?? ""))) {
+      console.error("Could not read optional pending deposit", result.error);
+      return json({ error: "Could not check pending deposit" }, 500);
+    }
+  } catch (error) {
+    console.error("Optional pending_deposits table unavailable", error);
+  }
+
+  if (pending && (pending.status !== "pending" || pending.user_id !== userId || Math.round(Number(pending.amount) * 100) !== amount)) {
+    console.error("Paystack transaction does not match pending deposit", { reference });
     return json({ status: "mismatch" });
   }
 
   const { error: creditError } = await supabase.rpc("credit_deposit", {
-    _user_id: pending.user_id,
-    _amount: Number(pending.amount),
+    _user_id: userId,
+    _amount: amount / 100,
     _reference: reference,
   });
   if (creditError) {
     const { data: credited } = await supabase.from("wallet_transactions").select("reference").eq("reference", reference).maybeSingle();
-    if (credited) {
-      await supabase.from("pending_deposits").update({ status: "completed" }).eq("reference", reference).eq("status", "pending");
-      return json({ status: "already_credited" });
+    if (!credited) {
+      console.error("Paystack deposit credit failed", creditError);
+      return json({ error: "Deposit credit failed" }, 500);
     }
-    console.error("Paystack deposit credit failed", creditError);
-    return json({ error: "Deposit credit failed" }, 500);
   }
 
-  const { error: updateError } = await supabase.from("pending_deposits").update({ status: "completed" }).eq("reference", reference).eq("status", "pending");
-  if (updateError) {
-    console.error("Could not mark pending deposit completed", updateError);
-    return json({ error: "Could not update deposit status" }, 500);
+  if (pending) {
+    try {
+      const { error } = await supabase.from("pending_deposits").update({ status: "completed" }).eq("reference", reference).eq("status", "pending");
+      if (error) console.error("Could not mark optional pending deposit completed", error);
+    } catch (error) {
+      console.error("Could not update optional pending deposit", error);
+    }
   }
-  return json({ status: "credited" });
+  return json({ status: creditError ? "already_credited" : "credited" });
 });
