@@ -584,6 +584,10 @@ export type Database = {
         Args: { _amount: number; _reference: string; _user_id: string }
         Returns: boolean
       }
+      current_rules_version: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       fail_withdrawal_payout: {
         Args: { _error: string; _id: string }
         Returns: boolean

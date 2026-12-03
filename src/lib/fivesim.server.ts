@@ -33,6 +33,7 @@ async function call(path: string, auth: boolean, retries: number): Promise<unkno
 // Reads are safe to retry; buying is never retried so one tap can't buy twice.
 export const fivesim = {
   profile: () => call("/user/profile", true, 2) as Promise<{ balance?: number; email?: string }>,
+  catalog: () => call("/guest/prices", false, 2) as Promise<import("@/lib/fivesim-catalog").Catalog>,
   prices: (product: string) => call(`/guest/prices?product=${encodeURIComponent(product)}`, false, 2) as Promise<Record<string, Record<string, Record<string, { cost: number; count: number }>>>>,
   countries: () => call("/guest/countries", false, 2) as Promise<Record<string, { iso?: Record<string, number>; text_en?: string }>>,
   buy: (country: string, operator: string, product: string) => call(`/user/buy/activation/${country}/${operator}/${product}`, true, 0) as Promise<{ id?: number; phone?: string; price?: number }>,

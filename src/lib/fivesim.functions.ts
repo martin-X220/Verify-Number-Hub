@@ -11,10 +11,12 @@ const WAIT_MS = 15 * 60 * 1000;
 type Stock = { id: string; country_code: string; platform: string; masked_number: string; price: number; count: number };
 type Ctx = { supabase: { from: (t: string) => any; rpc: (f: string, a?: any) => any } };
 
-async function pricing(ctx: Ctx) {
+async function pricing() {
+  // Internal costs are admin-only; authenticated Store handlers return sale prices only.
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const [{ data: config }, { data: tiers }] = await Promise.all([
-    ctx.supabase.from("pricing_config").select("exchange_rate, markup_percent, markup_fixed").eq("id", 1).single(),
-    ctx.supabase.from("pricing_tiers").select("min_cost, max_cost, sell_price"),
+    supabaseAdmin.from("pricing_config").select("exchange_rate, markup_percent, markup_fixed").eq("id", 1).single(),
+    supabaseAdmin.from("pricing_tiers").select("min_cost, max_cost, sell_price").limit(1000),
   ]);
   if (!config) throw new Error("Pricing is not configured.");
   const num = (v: unknown) => (v == null ? null : Number(v));
@@ -51,7 +53,7 @@ async function offers(product: string, rate: number) {
 }
 
 export const listSupplierStock = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
-  const { config, tiers } = await pricing(context as Ctx);
+  const { config, tiers } = await pricing();
   const dial = Object.fromEntries(COUNTRIES.map((c) => [COUNTRY_CODES[c.name], c.dial]));
   const result: Stock[] = [];
   const lists = await Promise.allSettled(Object.keys(PRODUCTS).map(async (p) => [p, await offers(p, config.exchange_rate)] as const));
@@ -69,7 +71,7 @@ export const buySupplierNumber = createServerFn({ method: "POST" }).middleware([
   .handler(async ({ data, context }) => {
     const [, product = "", country = "", operator = ""] = data.id.split("-");
     if (!PRODUCTS[product]) throw new Error("Unsupported service.");
-    const { config } = await pricing(context as Ctx);
+    const { config } = await pricing();
     const offer = (await offers(product, config.exchange_rate)).find((o) => o.country === country && o.operator === operator);
     if (!offer) throw new Error("No number available right now, try another country.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

@@ -12,5 +12,5 @@ export type RulesProfile = {
 /** True until the user has accepted the current rules version. */
 export function needsRulesAcceptance(profile: RulesProfile | null | undefined, version: number = RULES_VERSION): boolean {
   if (!profile) return false;
-  return !profile.has_accepted_rules || (profile.accepted_rules_version ?? 0) < version;
+  return !profile.has_accepted_rules || profile.accepted_rules_version !== version;
 }

@@ -1,4 +1,7 @@
 # Requested updates
+## Selected security fixes (December 3)
+- [ ] Restrict payment return destinations; validate rules versions; block suspended-admin financial totals; protect internal pricing reads, preserving Store sale prices; test and update only the eight selected findings.
+
 - [ ] Verify Paystack test checkout using the saved credential reference. Blocked: Paystack still returns Invalid key after the secret update; a valid Paystack test secret is required.
 - [x] Add AI Gateway deposit troubleshooting in Wallet using authenticated payment status; verified generated advice through the signed-in UI and successful gateway logs.
 - [x] Add Settings Test Mode toggle, TEST-labeled USA/Nigeria/UK demo inventory, isolated demo-wallet deductions, and OTP 123456 after 10 seconds; verified purchase through OTP.

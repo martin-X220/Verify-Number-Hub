@@ -78,6 +78,13 @@
       "when": 1796169903363,
       "tag": "0010_shared_supplier_price_cache",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796256211448,
+      "tag": "0011_selected_security_access_fixes",
+      "breakpoints": true
     }
   ]
 }

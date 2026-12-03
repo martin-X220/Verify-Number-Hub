@@ -21,4 +21,7 @@ describe("rules acceptance", () => {
   it("makes users wait 7 seconds before accepting", () => {
     expect(RULES_COUNTDOWN_SECONDS).toBe(7);
   });
+  it("does not treat a future version as acceptance of the current rules", () => {
+    expect(needsRulesAcceptance({ has_accepted_rules: true, accepted_rules_version: 999 }, 1)).toBe(true);
+  });
 });

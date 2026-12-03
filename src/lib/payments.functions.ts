@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { verifiedPaystackTransaction } from "@/lib/paystack";
+import { paymentReturnUrl } from "@/lib/payment-return";
 
 const Input = z.object({
   provider: z.enum(["paystack", "flutterwave"]),
@@ -16,7 +17,7 @@ export const initDeposit = createServerFn({ method: "POST" })
     const email = (context.claims as { email?: string }).email;
     if (!email) throw new Error("Your account has no email address");
     const reference = `${data.provider === "paystack" ? "PSK" : "FLW"}_${crypto.randomUUID()}`;
-    const callback = `${data.origin}/wallet?ref=${reference}`;
+    const callback = paymentReturnUrl(data.origin, reference, process.env["NODE_ENV"] === "development");
 
     if (data.provider === "paystack") {
       const key = process.env["PAYSTACK_SECRET_KEY"];
