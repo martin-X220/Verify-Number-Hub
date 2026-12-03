@@ -2,7 +2,7 @@ import { COUNTRIES, COUNTRY_CODES } from "@/data/countries";
 
 const slug = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
 
-// 5sim catalog slugs are canonical values; aliases keep UI country names/ISO codes intact.
+// 5sim's country slugs are canonical. Alias lists cover display names, common search forms, and ISO codes.
 export const COUNTRY_ALIASES: Record<string, string[]> = {
   england: ["england", "unitedkingdom", "uk", "greatbritain", "gb", "britain"],
   france: ["france", "fr"],
@@ -22,6 +22,12 @@ export const COUNTRY_ALIASES: Record<string, string[]> = {
   vietnam: ["vietnam", "vietnameserepublic", "vn"],
 };
 
+export const COUNTRY_DIAL_CODES: Record<string, string> = {
+  england: "+44", france: "+33", usa: "+1", russia: "+7", czech: "+420", ivorycoast: "+225",
+  southkorea: "+82", northkorea: "+850", drcongo: "+243", congo: "+242", macao: "+853",
+  myanmar: "+95", turkey: "+90", netherlands: "+31", unitedarabemirates: "+971", vietnam: "+84",
+};
+
 const aliasToSlug = new Map<string, string>();
 for (const [canonical, aliases] of Object.entries(COUNTRY_ALIASES)) {
   aliasToSlug.set(slug(canonical), canonical);
@@ -35,13 +41,12 @@ for (const country of COUNTRIES) {
   if (iso) aliasToSlug.set(slug(iso), canonical);
 }
 
-/** Resolve display names, ISO codes, and common aliases to the 5sim catalog slug. */
+/** Resolve display names, ISO codes, and aliases to the canonical 5sim catalog slug. */
 export function normalizeCountry(value: string): string {
   const normalized = slug(value.trim());
   return aliasToSlug.get(normalized) ?? normalized;
 }
 
-/** Alias variants ordered with the canonical 5sim slug first. */
 export function countryAliasVariants(value: string): string[] {
   const canonical = normalizeCountry(value);
   const aliases = COUNTRY_ALIASES[canonical] ?? [canonical];
