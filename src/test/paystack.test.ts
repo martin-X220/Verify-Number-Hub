@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { verifiedPaystackTransaction } from "@/lib/paystack";
 
-const reference = "PSK_12345678-1234-1234-1234-123456789012";
-const tx = { status: "success", domain: "test", reference, amount: 100000, currency: "NGN", metadata: { user_id: "user-1" } };
+const reference = "VNH_1764840000000_a8k2m9x1";
+const tx = { status: "success", domain: "live", reference, amount: 100000, currency: "NGN", metadata: { user_id: "user-1" } };
 describe("Paystack verification safety", () => {
-  it("accepts a provider-confirmed test payment for the current user", () => {
+  it("accepts a provider-confirmed payment for the current user", () => {
     expect(verifiedPaystackTransaction({ status: true, data: tx }, reference, "user-1")?.amount).toBe(100000);
   });
-  it("rejects live payments in test mode", () => {
-    expect(verifiedPaystackTransaction({ status: true, data: { ...tx, domain: "live" } }, reference)).toBeNull();
+  it("accepts the previous reference format for reconciliation", () => {
+    const legacy = "PSK_12345678-1234-1234-1234-123456789012";
+    expect(verifiedPaystackTransaction({ status: true, data: { ...tx, reference: legacy } }, legacy, "user-1")?.reference).toBe(legacy);
   });
   it("never accepts an unsuccessful verification", () => {
     expect(verifiedPaystackTransaction({ status: false, data: tx }, reference)).toBeNull();

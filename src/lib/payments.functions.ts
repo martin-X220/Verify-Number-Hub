@@ -1,13 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { verifiedPaystackTransaction } from "@/lib/paystack";
 import { paymentReturnUrl } from "@/lib/payment-return";
 
 const Input = z.object({
   provider: z.enum(["paystack", "flutterwave"]),
   amount: z.number().min(100).max(1_000_000),
   origin: z.string().url(),
+  reference: z.string().regex(/^VNH_\d+_[a-z0-9]{8}$/i).optional(),
 });
 
 export const initDeposit = createServerFn({ method: "POST" })
@@ -16,7 +16,9 @@ export const initDeposit = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const email = (context.claims as { email?: string }).email;
     if (!email) throw new Error("Your account has no email address");
-    const reference = `${data.provider === "paystack" ? "PSK" : "FLW"}_${crypto.randomUUID()}`;
+    const reference = data.provider === "paystack"
+      ? data.reference ?? `VNH_${Date.now()}_${Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) => "abcdefghijklmnopqrstuvwxyz0123456789"[byte % 36]).join("")}`
+      : `FLW_${crypto.randomUUID()}`;
     const callback = paymentReturnUrl(data.origin, reference);
 
     if (data.provider === "paystack") {
@@ -42,21 +44,4 @@ export const initDeposit = createServerFn({ method: "POST" })
     const j = (await res.json()) as { status: string; message: string; data?: { link: string } };
     if (j.status !== "success" || !j.data) { console.error("flw init", j); throw new Error("Could not start Flutterwave payment"); }
     return { url: j.data.link, reference };
-  });
-
-export const verifyDeposit = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((data: { reference: string }) => z.object({ reference: z.string().regex(/^PSK_[a-f0-9-]{36}$/) }).parse(data))
-  .handler(async ({ data, context }) => {
-    const key = process.env["PAYSTACK_SECRET_KEY"];
-    if (!key) throw new Error("Paystack is not configured yet");
-    const response = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(data.reference)}`, {
-      headers: { Authorization: `Bearer ${key}` },
-    });
-    if (!response.ok) throw new Error("Payment verification failed. Please try again.");
-    const tx = verifiedPaystackTransaction(await response.json(), data.reference, context.userId);
-    if (!tx) throw new Error("Payment was not successful. Your wallet has not been credited.");
-    const { data: existing, error } = await context.supabase.from("wallet_transactions").select("id").eq("reference", data.reference).eq("user_id", context.userId).maybeSingle();
-    if (error) throw new Error("Payment verified. Wallet credit is still processing.");
-    return { success: true, credited: !!existing };
   });

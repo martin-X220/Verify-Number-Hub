@@ -5,12 +5,19 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { initDeposit, verifyDeposit } from "@/lib/payments.functions";
+import { initDeposit } from "@/lib/payments.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageTitle } from "@/components/AppShell";
 import { TxList } from "@/components/TxList";
 import { DepositHelp } from "@/components/DepositHelp";
+
+function newPaystackReference() {
+  const alphabet = "abcdefghijklmnopqrstuvwxyz0123456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  const suffix = Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join("");
+  return `VNH_${Date.now()}_${suffix}`;
+}
 
 export const Route = createFileRoute("/_authenticated/wallet")({
   head: () => ({ meta: [{ title: "Wallet — Verify Number Hub" }, { name: "description", content: "Deposit funds and view transactions." }, { property: "og:title", content: "Wallet — Verify Number Hub" }, { property: "og:description", content: "Deposit funds and view transactions." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -22,26 +29,30 @@ function WalletPage() {
   const [amount, setAmount] = useState("1000");
   const [busy, setBusy] = useState<string | null>(null);
   const start = useServerFn(initDeposit);
-  const verify = useServerFn(verifyDeposit);
   const qc = useQueryClient();
   const { ref } = Route.useSearch();
   const checked = useRef<string | null>(null);
   const [verification, setVerification] = useState<{ success: boolean; message: string } | null>(null);
   useEffect(() => {
     const reference = ref ?? (typeof window !== "undefined" ? window.localStorage.getItem("pending_paystack_reference") ?? undefined : undefined);
-    if (!reference?.startsWith("PSK_") || checked.current === reference) return;
+    if (!reference || !/^(?:VNH_\d+_[a-z0-9]{8}|PSK_[a-f0-9-]{36})$/i.test(reference) || checked.current === reference) return;
     checked.current = reference;
     setBusy("verification");
-    verify({ data: { reference } }).then(() => {
-      setVerification({ success: true, message: "Payment verified. Wallet credit is handled securely by Paystack confirmation." });
-      toast.success("Payment verification complete.");
-      if (typeof window !== "undefined") window.localStorage.removeItem("pending_paystack_reference");
-      qc.invalidateQueries();
-    }).catch((error: unknown) => {
-      const message = error instanceof Error ? error.message : "Payment verification is still pending. Please refresh your balance shortly.";
-      setVerification({ success: false, message });
-    }).finally(() => setBusy(null));
-  }, [ref, verify, qc]);
+    void supabase.functions.invoke<{ ok: boolean; error?: string; credited_count?: number; status?: string }>("paystack-webhook", { body: { action: "verify", reference } })
+      .then(({ data, error }) => {
+        if (error) throw error;
+        if (!data?.ok) throw new Error(data?.error || "Payment verification is still pending.");
+        setVerification({ success: true, message: "Wallet updated." });
+        toast.success("Wallet updated");
+        if (typeof window !== "undefined") window.localStorage.removeItem("pending_paystack_reference");
+        void qc.invalidateQueries();
+      })
+      .catch((error: unknown) => {
+        const message = error instanceof Error ? error.message : "Payment verification is still pending. Please refresh your balance shortly.";
+        setVerification({ success: false, message });
+      })
+      .finally(() => setBusy(null));
+  }, [ref, qc]);
   const txs = useQuery({
     queryKey: ["txs", "all"],
     queryFn: async () => {
@@ -58,7 +69,8 @@ function WalletPage() {
   async function pay(provider: "paystack" | "flutterwave") {
     setBusy(provider);
     try {
-      const r = await start({ data: { provider, amount: Number(amount), origin: window.location.origin } });
+      const reference = provider === "paystack" ? newPaystackReference() : undefined;
+      const r = await start({ data: { provider, amount: Number(amount), origin: window.location.origin, ...(reference ? { reference } : {}) } });
       if (provider === "paystack") window.localStorage.setItem("pending_paystack_reference", r.reference);
       window.location.href = r.url;
     } catch (e) {
