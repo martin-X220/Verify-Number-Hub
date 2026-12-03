@@ -104,6 +104,154 @@ export type Database = {
         }
         Relationships: []
       }
+      fivesim_countries: {
+        Row: {
+          country_code: string
+          created_at: string
+          dial: string | null
+          display_name: string
+          flag_emoji: string | null
+          hidden: boolean
+          id: string
+          is_active: boolean
+          iso_code: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          country_code: string
+          created_at?: string
+          dial?: string | null
+          display_name: string
+          flag_emoji?: string | null
+          hidden?: boolean
+          id?: string
+          is_active?: boolean
+          iso_code?: string | null
+          updated_at?: string
+        }
+        Update: {
+          country_code?: string
+          created_at?: string
+          dial?: string | null
+          display_name?: string
+          flag_emoji?: string | null
+          hidden?: boolean
+          id?: string
+          is_active?: boolean
+          iso_code?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      fivesim_prices: {
+        Row: {
+          country_code: string
+          id: string
+          is_available: boolean
+          operator: string
+          price_5sim: number
+          price_naira: number
+          price_override: number | null
+          service_code: string
+          sms_count: number | null
+          stock_count: number | null
+          success_rate: number | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          country_code: string
+          id?: string
+          is_available?: boolean
+          operator: string
+          price_5sim: number
+          price_naira: number
+          price_override?: number | null
+          service_code: string
+          sms_count?: number | null
+          stock_count?: number | null
+          success_rate?: number | null
+          updated_at?: string
+        }
+        Update: {
+          country_code?: string
+          id?: string
+          is_available?: boolean
+          operator?: string
+          price_5sim?: number
+          price_naira?: number
+          price_override?: number | null
+          service_code?: string
+          sms_count?: number | null
+          stock_count?: number | null
+          success_rate?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      fivesim_services: {
+        Row: {
+          category: string | null
+          created_at: string
+          display_name: string
+          hidden: boolean
+          icon_url: string | null
+          id: string
+          is_active: boolean
+          service_code: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string | null
+          created_at?: string
+          display_name: string
+          hidden?: boolean
+          icon_url?: string | null
+          id?: string
+          is_active?: boolean
+          service_code: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          display_name?: string
+          hidden?: boolean
+          icon_url?: string | null
+          id?: string
+          is_active?: boolean
+          service_code?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      fivesim_sync_runs: {
+        Row: {
+          completed_at: string
+          countries_count: number
+          id: string
+          prices_count: number
+          services_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string
+          countries_count: number
+          id?: string
+          prices_count: number
+          services_count: number
+        }
+        Update: {
+          completed_at?: string
+          countries_count?: number
+          id?: string
+          prices_count?: number
+          services_count?: number
+        }
+        Relationships: []
+      }
       numbers_inventory: {
         Row: {
           country_code: string
@@ -316,6 +464,7 @@ export type Database = {
           notifications_enabled: boolean
           phone: string | null
           rules_accepted_at: string | null
+          support_seen_at: string | null
           suspended: boolean
           wallet_balance: number
         }
@@ -330,6 +479,7 @@ export type Database = {
           notifications_enabled?: boolean
           phone?: string | null
           rules_accepted_at?: string | null
+          support_seen_at?: string | null
           suspended?: boolean
           wallet_balance?: number
         }
@@ -343,8 +493,43 @@ export type Database = {
           notifications_enabled?: boolean
           phone?: string | null
           rules_accepted_at?: string | null
+          support_seen_at?: string | null
           suspended?: boolean
           wallet_balance?: number
+        }
+        Relationships: []
+      }
+      purchase_attempts: {
+        Row: {
+          amount: number | null
+          country: string
+          created_at: string
+          error: string | null
+          id: string
+          service: string
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number | null
+          country: string
+          created_at?: string
+          error?: string | null
+          id?: string
+          service: string
+          status: string
+          user_id: string
+        }
+        Update: {
+          amount?: number | null
+          country?: string
+          created_at?: string
+          error?: string | null
+          id?: string
+          service?: string
+          status?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -394,11 +579,31 @@ export type Database = {
         }
         Relationships: []
       }
+      support_broadcasts: {
+        Row: {
+          created_by: string
+          day: string
+          sent_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_by: string
+          day?: string
+          sent_count: number
+        }
+        Update: {
+          created_by?: string
+          day?: string
+          sent_count?: number
+        }
+        Relationships: []
+      }
       support_chats: {
         Row: {
           created_at: string
           id: string
           message: string
+          read_at: string | null
           sender: string
           sender_name: string | null
           user_id: string
@@ -408,6 +613,7 @@ export type Database = {
           created_at?: string
           id?: string
           message: string
+          read_at?: string | null
           sender: string
           sender_name?: string | null
           user_id: string
@@ -416,6 +622,7 @@ export type Database = {
           created_at?: string
           id?: string
           message?: string
+          read_at?: string | null
           sender?: string
           sender_name?: string | null
           user_id?: string
@@ -425,17 +632,20 @@ export type Database = {
       user_roles: {
         Row: {
           id: string
+          is_active: boolean
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
         ComputedFields: never
         Insert: {
           id?: string
+          is_active?: boolean
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
         Update: {
           id?: string
+          is_active?: boolean
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
         }
@@ -538,6 +748,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      admin_broadcast_failed: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       admin_ledger_withdrawal: {
         Args: { _amount: number; _reference: string; _reverse: boolean }
         Returns: undefined
@@ -553,6 +767,24 @@ export type Database = {
           phone: string
           suspended: boolean
           wallet_balance: number
+        }[]
+      }
+      admin_outreach_users: {
+        Args: { _filter?: string; _offset?: number; _search?: string }
+        Returns: {
+          email: string
+          has_messages: boolean
+          last_amount: number
+          last_country: string
+          last_purchase: string
+          last_service: string
+          last_status: string
+          name: string
+          needs_reply: boolean
+          online: boolean
+          total_spent: number
+          unread: number
+          user_id: string
         }[]
       }
       admin_refund_order: { Args: { _order_id: string }; Returns: undefined }
@@ -596,12 +828,23 @@ export type Database = {
         Args: { _id: string; _phone: string; _request: string }
         Returns: string
       }
+      get_public_price: {
+        Args: { country: string; service: string }
+        Returns: {
+          is_available: boolean
+          price_naira: number
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
         Returns: boolean
+      }
+      import_fivesim_catalog: {
+        Args: { _catalog: Json; _countries: Json }
+        Returns: Json
       }
       list_available_numbers: {
         Args: { _country?: string; _platform?: string }
@@ -612,6 +855,10 @@ export type Database = {
           platform: string
           price: number
         }[]
+      }
+      mark_support_read: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       price_for_cost: { Args: { _cost: number }; Returns: number }
       refund_supplier_purchase: { Args: { _id: string }; Returns: boolean }

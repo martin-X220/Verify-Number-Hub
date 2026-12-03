@@ -85,6 +85,20 @@
       "when": 1796256211448,
       "tag": "0011_selected_security_access_fixes",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796256727455,
+      "tag": "0012_fivesim_full_catalog_and_suspended_admin_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796256753864,
+      "tag": "0013_private_admin_support_outreach",
+      "breakpoints": true
     }
   ]
 }

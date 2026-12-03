@@ -1,4 +1,13 @@
 # Requested updates
+## December 3 combined request
+- [ ] Public search files, requested homepage metadata and real destination pages
+- [ ] Import every 5sim service/country/operator; safe public sale-price reads; manual and six-hour sync
+- [ ] Store selection tables, real stock thresholds and live stock check before charging
+- [ ] Admin sync management and Live Balance with verified-bank payout
+- [ ] Admin Support outreach, private messages, unread indicators and filters
+- [ ] Suspended-admin restrictions across all admin paths; pricing/rules/return security checks
+- [ ] First full catalog sync, signed-in verification, tests and security before/after report
+
 ## Selected security fixes (December 3)
 - [x] Restrict payment return destinations; validate rules versions; block suspended-admin financial totals; protect internal pricing reads, preserving Store sale prices; 30 tests passed and customer/suspended-admin/active-admin access verified; all eight selected findings resolved.
 
