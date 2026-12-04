@@ -1,4 +1,5 @@
 # Requested updates
+- [ ] December 4: repair latest build failures and verify Store, My Numbers and Admin Support without changing Header/Paystack/navigation.
 ## December 3 combined request
 - [ ] Public search files, requested homepage metadata and real destination pages
 - [ ] Import every 5sim service/country/operator; safe public sale-price reads; manual and six-hour sync
@@ -67,3 +68,9 @@
 - [ ] Login cooldown from upload; explain server-side protection limits
 - [ ] Publish after checks; install guide with existing icon (native binaries unsupported here)
 - [ ] Real purchase/SMS verification (requires permission to spend and usable wallet/supplier funds)
+
+## Latest scope (December 4)
+- [ ] Finish build repair, immediate France/UK/USA search and France fallback display.
+- [ ] Paystack only; fixed verifynumberhub.lovable.app wallet callback; once-only verification and success message.
+- [ ] Targeted tests and phone checks; one requested commit. No new pages or fake availability.
+- Earlier new-page and broader catalog work deferred by latest scope.

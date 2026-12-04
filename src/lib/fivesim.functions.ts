@@ -15,6 +15,66 @@ type Vendor = { cost: number; count: number; rate?: number; sms_count?: number }
 type FullCatalog = Record<string, Record<string, Record<string, Vendor>>>;
 type FiveSimCountry = { iso?: Record<string, number>; text_en?: string; prefix?: Record<string, number> };
 
+async function requireAdmin(context: { supabase: import("@supabase/supabase-js").SupabaseClient<import("@/integrations/supabase/types").Database>; userId: string }) {
+  const { data, error } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+  if (error || !data) throw new Error("Not authorized");
+}
+
+export const pollSupplierCodes = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const { data: purchases, error } = await context.supabase.from("supplier_purchases").select("id,order_id,provider_request_id,created_at").eq("user_id", context.userId).eq("status", "active").order("created_at").limit(50);
+  if (error) throw new Error("Could not read active purchases.");
+  const { fivesim } = await import("@/lib/fivesim.server");
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  for (const purchase of purchases ?? []) {
+    const orderId = purchase.order_id;
+    const requestId = purchase.provider_request_id;
+    if (!orderId || !requestId) continue;
+    const { data: order } = await context.supabase.from("orders").select("status,otp_code").eq("id", orderId).eq("user_id", context.userId).maybeSingle();
+    if (!order || order.status !== "active" || order.otp_code) continue;
+    const result = await fivesim.check(requestId).catch(() => null);
+    if (!result) continue;
+    const code = result.sms?.find((sms) => sms.code)?.code;
+    if (code) {
+      const { error: updateError } = await supabaseAdmin.from("orders").update({ otp_code: code }).eq("id", orderId).eq("status", "active").is("otp_code", null);
+      if (!updateError) await fivesim.finish(requestId).catch(() => null);
+      continue;
+    }
+    let status = result.status;
+    if (Date.now() - Date.parse(purchase.created_at) >= WAIT_MS && status === "PENDING") {
+      const cancelled = await fivesim.cancel(requestId).catch(() => null);
+      if (!cancelled) continue;
+      status = cancelled.status;
+    }
+    if (["CANCELED", "TIMEOUT", "BANNED"].includes(status ?? "")) {
+      const { error: refundError } = await supabaseAdmin.rpc("refund_supplier_purchase", { _id: purchase.id });
+      if (refundError) throw new Error("Supplier cancellation confirmed; refund is pending. Contact Support.");
+    }
+  }
+  return { success: true };
+});
+
+export const cancelSupplierOrder = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((input: { orderId: string; ban?: boolean }) => z.object({ orderId: z.string().uuid(), ban: z.boolean().optional() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: purchase, error } = await context.supabase.from("supplier_purchases").select("id,provider_request_id").eq("user_id", context.userId).eq("order_id", data.orderId).eq("status", "active").maybeSingle();
+    if (error) throw new Error("Could not read purchase.");
+    if (!purchase) return { supplier: false };
+    if (!purchase.provider_request_id) throw new Error("Supplier confirmation pending. Contact Support.");
+    const { data: order } = await context.supabase.from("orders").select("otp_code,status,created_at").eq("id", data.orderId).eq("user_id", context.userId).maybeSingle();
+    if (!order || order.status !== "active") throw new Error("Order is no longer active.");
+    if (order.otp_code) throw new Error("OTP_ALREADY_RECEIVED");
+    if (Date.now() - Date.parse(order.created_at) < 20000) throw new Error("TOO_EARLY");
+    const { fivesim } = await import("@/lib/fivesim.server");
+    const current = await fivesim.check(purchase.provider_request_id);
+    if (current.sms?.some((sms) => sms.code)) throw new Error("OTP_ALREADY_RECEIVED");
+    const result = await (data.ban ? fivesim.ban : fivesim.cancel)(purchase.provider_request_id);
+    if (!["CANCELED", "BANNED", "TIMEOUT"].includes(result.status ?? "")) throw new Error("Cancellation not confirmed. Your wallet has not been refunded.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error: refundError } = await supabaseAdmin.rpc("refund_supplier_purchase", { _id: purchase.id });
+    if (refundError) throw new Error("Cancelled; wallet refund pending. Contact Support.");
+    return { supplier: true };
+  });
+
 async function pricing() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const [{ data: config, error: configError }, { data: tiers, error: tiersError }] = await Promise.all([

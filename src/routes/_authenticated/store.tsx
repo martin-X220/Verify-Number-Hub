@@ -2,7 +2,6 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { useDebouncedCallback } from "use-debounce";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -163,8 +162,8 @@ function StoreContent() {
       {!test.ready ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{fallbackItems.filter(matches).filter(searchMatch).map((item) => <div key={item.id} className="h-40 animate-pulse rounded-2xl bg-muted" />)}</div>
         : !items.length ? <div className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground"><p>No results for "{search.trim()}" — try UK, USA, Canada</p><Button type="button" size="sm" variant="outline" className="mt-3" onClick={() => { clearFailure(); setSearch(""); }}>Clear search</Button></div>
         : <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{items.map((item) => {
-          const serviceCode = item.id.startsWith("5SIM-") ? item.id.split("-")[1] : ({ WhatsApp: "whatsapp", Telegram: "telegram", Gmail: "google", TikTok: "tiktok" } as Record<string, string>)[item.platform] ?? item.platform.toLowerCase();
-          const liveSlug = item.id.startsWith("5SIM-") ? item.id.split("-")[2] : normalizeCountry(item.country_code);
+          const serviceCode = item.id.startsWith("5SIM-") ? (item.id.split("-")[1] ?? item.platform.toLowerCase()) : ({ WhatsApp: "whatsapp", Telegram: "telegram", Gmail: "google", TikTok: "tiktok" } as Record<string, string>)[item.platform] ?? item.platform.toLowerCase();
+          const liveSlug = item.id.startsWith("5SIM-") ? (item.id.split("-")[2] ?? item.country_code) : normalizeCountry(item.country_code);
           const key = `${normalizeCountry(liveSlug)}|${serviceCode.toLowerCase()}`;
           const count = counts.get(key);
           const out = count === 0;

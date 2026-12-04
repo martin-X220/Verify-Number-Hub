@@ -24,58 +24,12 @@ type OutreachUser = { user_id: string; name: string | null; email: string | null
 type InboxUser = { user_id: string; name: string | null; email: string | null; last_message: string; last_sender: string; last_at: string };
 type OutreachResult = { users: OutreachUser[]; rpcConnected: boolean };
 
-function isMissingRpc(error: { code?: string; message?: string; details?: string; hint?: string } | null) {
-  if (!error) return false;
-  const text = `${error.message ?? ""} ${error.details ?? ""} ${error.hint ?? ""}`.toLowerCase();
-  return error.code === "PGRST202" || error.code === "404" || /function .* does not exist|could not find the function|schema cache/.test(text);
-}
-
-function matchingFilter(user: OutreachUser, filter: OutreachFilter, orders: Array<Record<string, unknown>>) {
-  const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-  const successful = orders.filter((order) => ["active", "completed"].includes(String(order.status)));
-  switch (filter) {
-    case "all": return true;
-    case "bought_today": return successful.some((order) => new Date(String(order.created_at)).toDateString() === new Date().toDateString());
-    case "failed_purchase": return user.has_failed_purchase;
-    case "no_purchase_7d": return !successful.some((order) => Date.parse(String(order.created_at)) >= sevenDaysAgo);
-    case "has_active_number": return user.has_active_number;
-    case "has_refund": return user.has_refund;
-  }
-}
-
 async function loadOutreachUsers(filter: OutreachFilter, search: string): Promise<OutreachResult> {
-  const client = supabase as unknown as { rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { code?: string; message?: string; details?: string; hint?: string } | null }>; from: (table: string) => any };
-  try {
-    const rpc = await client.rpc("admin_outreach_users", { p_filter: filter, p_search: search, p_offset: 0 });
-    if (!rpc.error) return { users: (rpc.data ?? []) as OutreachUser[], rpcConnected: true };
-    if (!isMissingRpc(rpc.error)) console.warn("Outreach RPC unavailable; trying read-only fallback", rpc.error);
-  } catch (error) { console.warn("Outreach RPC call failed; trying read-only fallback", error); }
-
-  const [profilesResult, ordersResult, attemptsResult, transactionsResult] = await Promise.all([
-    client.from("profiles").select("id,email,full_name,created_at").order("created_at", { ascending: false }).limit(2000).then((r: any) => r).catch((error: unknown) => ({ data: [], error })),
-    client.from("orders").select("user_id,created_at,amount_paid,status,platform,country_code").limit(10000).then((r: any) => r).catch((error: unknown) => ({ data: [], error })),
-    client.from("purchase_attempts").select("user_id,created_at,status,service,country,amount").limit(10000).then((r: any) => r).catch((error: unknown) => ({ data: [], error })),
-    client.from("wallet_transactions").select("user_id,type").eq("type", "refund").limit(10000).then((r: any) => r).catch((error: unknown) => ({ data: [], error })),
-  ]);
-  const [profiles, orders, attempts, refunds] = [profilesResult, ordersResult, attemptsResult, transactionsResult];
-  if (profiles.error) throw new Error("Could not read profiles in fallback mode.");
-  const orderRows = (orders.data ?? []) as Array<Record<string, unknown>>;
-  const attemptsRows = (attempts.data ?? []) as Array<Record<string, unknown>>;
-  const refundsRows = (refunds.data ?? []) as Array<{ user_id: string }>;
-  const refunded = new Set(refundsRows.map((row) => row.user_id));
-  const searchTerm = search.trim().toLowerCase();
-  const users: OutreachUser[] = (profiles.data ?? []).map((profile: { id: string; email: string | null; full_name: string | null }) => {
-    const userOrders = orderRows.filter((order) => order.user_id === profile.id);
-    const purchases = userOrders.filter((order) => ["active", "completed"].includes(String(order.status)));
-    const failedByAttempt = !attempts.error && attemptsRows.some((attempt) => attempt.user_id === profile.id && String(attempt.status).toLowerCase() === "failed" && Date.now() - Date.parse(String(attempt.created_at)) <= 7 * 86400000);
-    const failedByOrder = userOrders.some((order) => String(order.status).toLowerCase() === "failed" && Date.now() - Date.parse(String(order.created_at)) <= 7 * 86400000);
-    const hasActive = userOrders.some((order) => order.status === "active");
-    const lastPurchase = purchases.slice().sort((a, b) => Date.parse(String(b.created_at)) - Date.parse(String(a.created_at)))[0];
-    const hasRefund = refunded.has(profile.id) || userOrders.some((order) => order.status === "refunded");
-    return { user_id: profile.id, name: profile.full_name, email: profile.email, last_purchase_at: lastPurchase ? String(lastPurchase.created_at) : null, total_spent: purchases.reduce((sum, order) => sum + Number(order.amount_paid || 0), 0), has_active_number: hasActive, has_failed_purchase: failedByAttempt || failedByOrder, has_refund: hasRefund, status: hasActive ? "active" : "inactive", online: false, unread: 0 };
-  }).filter((user) => `${user.name ?? ""} ${user.email ?? ""}`.toLowerCase().includes(searchTerm))
-    .filter((user) => matchingFilter(user, filter, orderRows.filter((order) => order.user_id === user.user_id)));
-  return { users: users.slice(0, 50), rpcConnected: false };
+  const filterMap = { all: "all", bought_today: "today", failed_purchase: "failed", no_purchase_7d: "inactive", has_active_number: "active", has_refund: "refund" };
+  const { data, error } = await supabase.rpc("admin_outreach_users", { _filter: filterMap[filter], _search: search, _offset: 0 });
+  if (error) throw new Error(error.message);
+  const users: OutreachUser[] = (data ?? []).map((row) => ({ user_id: row.user_id, name: row.name, email: row.email, last_purchase_at: row.last_purchase, total_spent: Number(row.total_spent), has_active_number: row.last_status === "active", has_failed_purchase: row.last_status === "failed", has_refund: row.last_status === "refunded", status: row.last_status === "active" ? "active" : "inactive", online: row.online, unread: Number(row.unread) }));
+  return { users, rpcConnected: true };
 }
 
 export const Route = createFileRoute("/_authenticated/admin_/support")({
@@ -124,7 +78,7 @@ function InboxContent() {
         void qc.invalidateQueries({ queryKey: ["admin", "inbox"] }); void qc.invalidateQueries({ queryKey: ["admin", "outreach-users"] }); void qc.invalidateQueries({ queryKey: ["chats"] });
       }).subscribe((status) => { if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") console.warn("Support realtime unavailable", status); });
       return () => { void supabase.removeChannel(channel).catch((error) => console.warn("Could not remove support channel", error)); };
-    } catch (error) { console.warn("Support realtime unavailable", error); }
+    } catch (error) { console.warn("Support realtime unavailable", error); return undefined; }
   }, [qc]);
 
   async function sendMessage(text: string) {
@@ -137,40 +91,15 @@ function InboxContent() {
   }
   async function reply(event: FormEvent) { event.preventDefault(); await sendMessage(msg); }
 
-  async function fallbackBroadcast() {
-    const client = supabase as unknown as { from: (table: string) => any };
-    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-    const [attemptResult, orderResult] = await Promise.all([
-      client.from("purchase_attempts").select("user_id").eq("status", "failed").gte("created_at", since).limit(10000).then((r: any) => r).catch((error: unknown) => ({ data: [], error })),
-      client.from("orders").select("user_id").eq("status", "failed").gte("created_at", since).limit(10000).then((r: any) => r).catch((error: unknown) => ({ data: [], error })),
-    ]);
-    const rows = [...(attemptResult.data ?? []), ...(orderResult.data ?? [])] as Array<{ user_id: string }>;
-    const users = [...new Set(rows.map((row) => row.user_id))];
-    let sent = 0;
-    for (const userId of users) {
-      const { error } = await client.from("support_chats").insert({ user_id: userId, sender: "admin", sender_name: "Admin", message: FAILED_PURCHASE_MESSAGE });
-      if (error) throw error;
-      sent++;
-    }
-    if (!users.length && attemptResult.error && orderResult.error) throw new Error("Failed purchases could not be read for the fallback broadcast.");
-    return sent;
-  }
   async function broadcastFailed() {
     if (broadcastBusy) return;
     setBroadcastBusy(true);
     try {
-      const rpc = supabase as unknown as { rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: number | null; error: { code?: string; message?: string; details?: string; hint?: string } | null }> };
-      let result: { data: number | null; error: { code?: string; message?: string; details?: string; hint?: string } | null };
-      try { result = await rpc.rpc("admin_broadcast_failed", { p_message: FAILED_PURCHASE_MESSAGE }); }
-      catch (error) { console.warn("Broadcast RPC threw; trying fallback", error); result = { data: null, error: { message: "RPC unavailable" } }; }
-      let sent = result.data ?? 0;
-      if (result.error) {
-        if (!isMissingRpc(result.error)) throw new Error(result.error.message || "Could not send failed-purchase messages.");
-        sent = await fallbackBroadcast();
-      }
-      toast.success(`Private messages sent to ${sent} users.`);
-      void qc.invalidateQueries({ queryKey: ["admin", "outreach-users"] }); void qc.invalidateQueries({ queryKey: ["admin", "inbox"] });
-    } catch (error) { console.warn("Failed-purchase broadcast failed", error); toast.error(error instanceof Error ? error.message : "Could not send private messages."); }
+      const { data, error } = await supabase.rpc("admin_broadcast_failed");
+      if (error) throw error;
+      toast.success(`Private messages sent to ${data ?? 0} users.`);
+      void qc.invalidateQueries({ queryKey: ["admin"] });
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Could not send private messages."); }
     finally { setBroadcastBusy(false); }
   }
 

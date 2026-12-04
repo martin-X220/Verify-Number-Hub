@@ -64,11 +64,17 @@ export function matchesCountryServiceSearch(input: {
   countryCode: string;
   displayName: string;
   serviceName: string;
-  dialCode?: string | null;
+  dialCode?: string | null | undefined;
 }): boolean {
   const query = slug(input.query.trim());
   if (!query) return true;
   const canonical = normalizeCountry(input.countryCode);
+  // Exact country aliases take precedence over substrings in other country names.
+  const selectedCountry = aliasToSlug.get(query);
+  if (selectedCountry) return canonical === selectedCountry;
+  if (input.query.trim().startsWith("+")) {
+    return slug(input.dialCode ?? COUNTRY_DIAL_CODES[canonical] ?? "") === query;
+  }
   const terms = [
     input.displayName,
     input.countryCode,

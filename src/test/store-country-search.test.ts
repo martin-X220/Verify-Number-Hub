@@ -22,4 +22,8 @@ describe("Store country search aliases", () => {
       expect(matching[0]?.country_code).toBe(["France", "fr", "+33"].includes(query) ? "FR" : "GB");
     }
   });
+  it.each([["Fr", "FR"], ["Eng", "GB"], ["Usa", "US"]])("filters %s to only %s", (query, expected) => {
+    const items = fallbackCatalogue.filter((item) => matchesCountryServiceSearch({ query, countryCode: item.country_code, displayName: item.country_name, serviceName: item.platform, dialCode: FALLBACK_DIAL_BY_ISO[item.country_code] }));
+    expect([...new Set(items.map((item) => item.country_code))]).toEqual([expected]);
+  });
 });

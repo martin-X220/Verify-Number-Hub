@@ -22,7 +22,10 @@ function newPaystackReference() {
 export const Route = createFileRoute("/_authenticated/wallet")({
   head: () => ({ meta: [{ title: "Wallet — Verify Number Hub" }, { name: "description", content: "Deposit funds and view transactions." }, { property: "og:title", content: "Wallet — Verify Number Hub" }, { property: "og:description", content: "Deposit funds and view transactions." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: WalletPage,
-  validateSearch: (search: Record<string, unknown>): { ref?: string } => typeof search["ref"] === "string" ? { ref: search["ref"] } : {},
+  validateSearch: (search: Record<string, unknown>): { ref?: string } => {
+    const ref = search["reference"] ?? search["trxref"] ?? search["ref"];
+    return typeof ref === "string" ? { ref } : {};
+  },
 });
 
 function WalletPage() {
@@ -42,8 +45,8 @@ function WalletPage() {
       .then(({ data, error }) => {
         if (error) throw error;
         if (!data?.ok) throw new Error(data?.error || "Payment verification is still pending.");
-        setVerification({ success: true, message: "Wallet updated." });
-        toast.success("Wallet updated");
+        setVerification({ success: true, message: "Payment successful" });
+        toast.success("Payment successful");
         if (typeof window !== "undefined") window.localStorage.removeItem("pending_paystack_reference");
         void qc.invalidateQueries();
       })
@@ -90,7 +93,6 @@ function WalletPage() {
         {tooMuch && <p className="mt-1 text-xs text-muted-foreground">Max deposit is ₦1,000,000</p>}
         <div className="mt-4 flex flex-wrap gap-2">
           <Button variant="hero" disabled={!!busy || invalid} onClick={() => pay("paystack")}>{busy === "paystack" && <Loader2 className="animate-spin" />} Pay with Paystack</Button>
-          <Button variant="success" disabled={!!busy || invalid} onClick={() => pay("flutterwave")}>{busy === "flutterwave" && <Loader2 className="animate-spin" />} Pay with Flutterwave</Button>
         </div>
       </div>
       <TxList txs={txs.data} loading={txs.isLoading} />

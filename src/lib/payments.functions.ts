@@ -25,10 +25,7 @@ export const initDeposit = createServerFn({ method: "POST" })
     const reference = data.provider === "paystack"
       ? data.reference ?? `VNH_${Date.now()}_${Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) => "abcdefghijklmnopqrstuvwxyz0123456789"[byte % 36]).join("")}`
       : `FLW_${crypto.randomUUID()}`;
-    const callbackOrigin = (ALLOWED_ORIGINS as readonly string[]).includes(data.origin) ? data.origin : "https://verifynumberhub.lovable.app";
-    const callback = callbackOrigin === "https://verifynumberhub.lovable.app" && !ALLOWED_ORIGINS.includes(data.origin as (typeof ALLOWED_ORIGINS)[number])
-      ? FALLBACK_CALLBACK
-      : `${callbackOrigin}/wallet?ref=${encodeURIComponent(reference)}`;
+    const callback = "https://verifynumberhub.lovable.app/wallet?payment=success";
 
     if (data.provider === "paystack") {
       const key = process.env["PAYSTACK_SECRET_KEY"];
