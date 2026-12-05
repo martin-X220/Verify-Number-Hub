@@ -74,3 +74,9 @@
 - [ ] Paystack only; fixed verifynumberhub.lovable.app wallet callback; once-only verification and success message.
 - [ ] Targeted tests and phone checks; one requested commit. No new pages or fake availability.
 - Earlier new-page and broader catalog work deferred by latest scope.
+
+## Latest verification
+- [x] Automatic build passes; 48 targeted tests pass; signed-in phone Store search filters France/UK/USA and Admin Message Users loads without page errors.
+- [x] Removed fabricated fallback stock count; unknown stock is explicitly unconfirmed and Buy still requires live supplier stock.
+- [ ] Real England purchase and ₦1,000 deposit remain unverified; no money was spent during checks.
+- [ ] Publishing left to Lovable Pull + Publish as requested; requested destination domain availability not verified.
