@@ -99,6 +99,13 @@
       "when": 1796256753864,
       "tag": "0013_private_admin_support_outreach",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796515674863,
+      "tag": "0014_fivesim_batched_catalog_sync",
+      "breakpoints": true
     }
   ]
 }

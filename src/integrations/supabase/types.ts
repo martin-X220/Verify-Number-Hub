@@ -252,6 +252,34 @@ export type Database = {
         }
         Relationships: []
       }
+      fivesim_sync_state: {
+        Row: {
+          catalog_synced_at: string | null
+          cursor: number
+          id: number
+          last_error: string | null
+          locked_until: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          catalog_synced_at?: string | null
+          cursor?: number
+          id?: number
+          last_error?: string | null
+          locked_until?: string | null
+          updated_at?: string
+        }
+        Update: {
+          catalog_synced_at?: string | null
+          cursor?: number
+          id?: number
+          last_error?: string | null
+          locked_until?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       numbers_inventory: {
         Row: {
           country_code: string
@@ -824,6 +852,23 @@ export type Database = {
         Args: { _error: string; _id: string }
         Returns: boolean
       }
+      fivesim_match_countries: { Args: { _q: string }; Returns: string[] }
+      fivesim_sync_claim: { Args: Record<PropertyKey, never>; Returns: Json }
+      fivesim_sync_countries: { Args: { _rows: Json }; Returns: number }
+      fivesim_sync_prices: {
+        Args: { _all_services: string[]; _country: string; _rows: Json }
+        Returns: number
+      }
+      fivesim_sync_progress: {
+        Args: {
+          _catalog_done: boolean
+          _cursor: number
+          _done: boolean
+          _error: string
+        }
+        Returns: undefined
+      }
+      fivesim_sync_services: { Args: { _rows: Json }; Returns: number }
       fulfill_supplier_purchase: {
         Args: { _id: string; _phone: string; _request: string }
         Returns: string
@@ -871,6 +916,10 @@ export type Database = {
         Args: { _acct: string; _amount: number; _bank: string; _name: string }
         Returns: string
       }
+      reserve_catalog_purchase: {
+        Args: { _country: string; _service: string; _user: string }
+        Returns: Json
+      }
       reserve_supplier_purchase: {
         Args: {
           _cost_ngn: number
@@ -890,6 +939,28 @@ export type Database = {
         }
         Returns: boolean
       }
+      store_catalog: {
+        Args: {
+          _country?: string
+          _limit?: number
+          _offset?: number
+          _search?: string
+          _service?: string
+        }
+        Returns: {
+          country_code: string
+          country_name: string
+          dial: string
+          iso_code: string
+          price: number
+          service_code: string
+          service_name: string
+          stock_count: number
+          success_rate: number
+          total: number
+        }[]
+      }
+      store_filters: { Args: Record<PropertyKey, never>; Returns: Json }
     }
     Enums: {
       app_role: "admin" | "user"

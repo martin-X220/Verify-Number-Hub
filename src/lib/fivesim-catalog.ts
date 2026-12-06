@@ -26,3 +26,30 @@ export function normalizeCatalog(catalog: Catalog, countries: Record<string, Cou
   }
   return offers;
 }
+
+const EXTRA_LABELS: Record<string, string> = { google: "Gmail (Google)", twitter: "Twitter / X", openai: "OpenAI", vkontakte: "VKontakte", wechat: "WeChat", linkedin: "LinkedIn", paypal: "PayPal", youtube: "YouTube", aliexpress: "AliExpress", ebay: "eBay", tiktok: "TikTok", whatsapp: "WhatsApp" };
+
+/** Display name for a 5sim service code; unknown codes are shown capitalised. */
+export function serviceLabel(code: string): string {
+  const known = EXTRA_LABELS[code] ?? SERVICE_LABELS[code];
+  if (known) return known;
+  const text = code.replace(/_/g, " ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+export type CatalogOffer = { operator: string; cost: number; count: number; rate: number | null };
+
+/**
+ * One sellable offer per country and service: the cheapest in-stock operator with a success rate above 15%,
+ * else the cheapest in-stock operator, else the cheapest operator shown as out of stock.
+ */
+export function pickOffer(vendors: Record<string, Vendor>): CatalogOffer | null {
+  const all = Object.entries(vendors).filter(([, vendor]) => Number.isFinite(vendor.cost) && vendor.cost > 0);
+  const stocked = all.filter(([, vendor]) => Number.isFinite(vendor.count) && vendor.count > 0);
+  const reliable = stocked.filter(([, vendor]) => (vendor.rate ?? 0) > 15);
+  const pool = reliable.length ? reliable : stocked.length ? stocked : all;
+  const best = pool.sort((a, b) => a[1].cost - b[1].cost || b[1].count - a[1].count || a[0].localeCompare(b[0]))[0];
+  if (!best) return null;
+  const [operator, vendor] = best;
+  return { operator, cost: vendor.cost, count: Math.max(0, Math.floor(Number(vendor.count) || 0)), rate: typeof vendor.rate === "number" && Number.isFinite(vendor.rate) ? vendor.rate : null };
+}
